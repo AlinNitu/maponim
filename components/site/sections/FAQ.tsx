@@ -1,0 +1,24 @@
+import { Section } from "../Section";
+import type { SiteContent } from "@/lib/ai/schemas";
+
+export function FAQ({ items }: { items: SiteContent["faq"] }) {
+  return (
+    <Section eyebrow="Good to know" title="Frequently asked">
+      <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
+        {items.map((item, i) => (
+          <li key={i} className="py-5">
+            <details className="group">
+              <summary className="cursor-pointer list-none flex items-center justify-between text-lg font-medium">
+                <span>{item.question}</span>
+                <span className="ml-3 text-[var(--color-ember)] transition group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="mt-2 text-[oklch(0.35_0.02_60)]">{item.answer}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}

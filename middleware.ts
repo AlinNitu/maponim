@@ -1,0 +1,13 @@
+import { type NextRequest } from "next/server";
+import { updateSession } from "@/lib/supabase/middleware";
+
+export async function middleware(request: NextRequest) {
+  return await updateSession(request);
+}
+
+export const config = {
+  matcher: [
+    // Skip Next.js internals, static files, and the public site renderer (no auth needed).
+    "/((?!_next/static|_next/image|favicon.ico|s/|api/public|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
+};
