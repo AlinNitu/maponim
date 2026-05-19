@@ -120,7 +120,7 @@ export function BusinessForm() {
     <div className="space-y-6">
       <div className="card">
         <h2 className="text-lg font-medium mb-1">Paste your Google Maps link</h2>
-        <p className="text-sm text-[oklch(0.45_0.02_60)] mb-4">
+        <p className="text-sm text-[oklch(0.45_0.01_250)] mb-4">
           Open your business in Google Maps, tap <strong>Share</strong>, and
           paste the link below. We'll grab the name, address, phone, and
           recent reviews automatically.

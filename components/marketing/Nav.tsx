@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
+import { createClient } from "@/lib/supabase/server";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 
-export function Nav() {
+export async function Nav() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const signedIn = Boolean(user);
+
   return (
     <header className="border-b border-[var(--color-line)]/60 bg-[var(--color-cream)]/80 backdrop-blur sticky top-0 z-30">
       <Container className="flex h-16 items-center justify-between">
@@ -17,12 +25,29 @@ export function Nav() {
           <span className="font-serif text-xl tracking-tight">Maponim</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
-          <Link href="/login" className="btn btn-ghost">
-            Sign in
-          </Link>
-          <Link href="/create" className="btn btn-primary">
-            Create your site
-          </Link>
+          {signedIn ? (
+            <>
+              <Link href="/dashboard" className="btn btn-ghost">
+                Dashboard
+              </Link>
+              <Link href="/pricing" className="btn btn-ghost">
+                Pricing
+              </Link>
+              <SignOutButton />
+            </>
+          ) : (
+            <>
+              <Link href="/pricing" className="btn btn-ghost">
+                Pricing
+              </Link>
+              <Link href="/login" className="btn btn-ghost">
+                Sign in
+              </Link>
+              <Link href="/create" className="btn btn-primary">
+                Create your site
+              </Link>
+            </>
+          )}
         </nav>
       </Container>
     </header>

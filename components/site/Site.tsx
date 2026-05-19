@@ -1,4 +1,5 @@
 import type { SiteContent } from "@/lib/ai/schemas";
+import type { Tier } from "@/lib/billing";
 import { Hero } from "./sections/Hero";
 import { WhyLove } from "./sections/WhyLove";
 import { Signature } from "./sections/Signature";
@@ -9,8 +10,15 @@ import { Testimonials } from "./sections/Testimonials";
 import { Practical } from "./sections/Practical";
 import { FAQ } from "./sections/FAQ";
 import { FinalCTA } from "./sections/FinalCTA";
+import { Watermark } from "./Watermark";
 
-export function Site({ content }: { content: SiteContent }) {
+export function Site({
+  content,
+  tier = "free",
+}: {
+  content: SiteContent;
+  tier?: Tier;
+}) {
   return (
     <div className="bg-[var(--color-cream)] text-[var(--color-ink)]">
       <Hero
@@ -31,7 +39,7 @@ export function Site({ content }: { content: SiteContent }) {
       <Practical info={content.practical} />
       {content.faq.length > 0 && <FAQ items={content.faq} />}
       <FinalCTA section={content.final_cta} />
-      <footer className="border-t border-[var(--color-line)] py-8 text-center text-sm text-[oklch(0.5_0.02_60)]">
+      <footer className="border-t border-[var(--color-line)] py-8 text-center text-sm text-[oklch(0.5_0.01_250)]">
         <div>{content.brand.name}</div>
         <div className="mt-1">
           {content.attribution ?? "Place data powered by Google."} · Site by{" "}
@@ -45,6 +53,7 @@ export function Site({ content }: { content: SiteContent }) {
           </div>
         )}
       </footer>
+      {tier === "free" && <Watermark />}
     </div>
   );
 }

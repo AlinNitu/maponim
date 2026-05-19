@@ -14,7 +14,7 @@ export function FAQ({ items }: { items: SiteContent["faq"] }) {
                   +
                 </span>
               </summary>
-              <p className="mt-2 text-[oklch(0.35_0.02_60)]">{item.answer}</p>
+              <p className="mt-2 text-[oklch(0.35_0.01_250)]">{item.answer}</p>
             </details>
           </li>
         ))}

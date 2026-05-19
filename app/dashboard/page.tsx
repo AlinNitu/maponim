@@ -3,36 +3,69 @@ import { Container } from "@/components/ui/Container";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Footer";
 import { requireUser } from "@/lib/auth";
-import { SignOutButton } from "./SignOutButton";
+import { getCurrentUserTier } from "@/lib/billing";
+import { ManageSubscriptionButton } from "./ManageSubscriptionButton";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ upgraded?: string }>;
+}) {
   const { supabase, user } = await requireUser();
+  const { upgraded } = await searchParams;
 
-  const { data: businesses } = await supabase
-    .from("businesses")
-    .select(
-      "id, name, slug, city, country, updated_at, sites(id, status, updated_at)",
-    )
-    .eq("user_id", user.id)
-    .order("updated_at", { ascending: false });
+  const [businessesResult, tier] = await Promise.all([
+    supabase
+      .from("businesses")
+      .select(
+        "id, name, slug, city, country, updated_at, sites(id, status, updated_at)",
+      )
+      .eq("user_id", user.id)
+      .order("updated_at", { ascending: false }),
+    getCurrentUserTier(supabase, user.id),
+  ]);
+  const businesses = businessesResult.data;
 
   return (
     <>
       <Nav />
       <main className="py-10 min-h-[60vh]">
         <Container>
+          {upgraded && (
+            <div className="card mb-6 border-[var(--color-sage)]/40 bg-[var(--color-sage)]/10">
+              <h2 className="text-lg font-medium">Welcome to Pro 🎉</h2>
+              <p className="text-sm text-[oklch(0.35_0.05_165)]">
+                Your subscription is active. The watermark is gone on all your
+                published sites. Refresh if you don't see it update right away.
+              </p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
             <div>
               <h1 className="text-3xl font-serif">Your places</h1>
-              <p className="text-sm text-[oklch(0.45_0.02_60)]">
+              <p className="text-sm text-[oklch(0.45_0.01_250)]">
                 Signed in as {user.email}
+                {" · "}
+                {tier === "pro" ? (
+                  <span className="text-[oklch(0.35_0.05_165)] font-medium">
+                    Pro plan
+                  </span>
+                ) : (
+                  <span>Free plan</span>
+                )}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {tier === "free" ? (
+                <Link href="/pricing" className="btn btn-ghost">
+                  Upgrade to Pro
+                </Link>
+              ) : (
+                <ManageSubscriptionButton />
+              )}
               <Link href="/create" className="btn btn-primary">
                 + Create new site
               </Link>
-              <SignOutButton />
             </div>
           </div>
 
@@ -41,7 +74,7 @@ export default async function DashboardPage() {
               <h2 className="text-2xl font-serif mb-2">
                 No sites yet.
               </h2>
-              <p className="text-[oklch(0.45_0.02_60)] mb-5">
+              <p className="text-[oklch(0.45_0.01_250)] mb-5">
                 Build your first one in about 5 minutes.
               </p>
               <Link href="/create" className="btn btn-primary">
@@ -59,7 +92,7 @@ export default async function DashboardPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="text-lg font-medium">{b.name}</h3>
-                        <p className="text-sm text-[oklch(0.5_0.02_60)]">
+                        <p className="text-sm text-[oklch(0.5_0.01_250)]">
                           {[b.city, b.country].filter(Boolean).join(", ")}
                         </p>
                       </div>
@@ -119,7 +152,7 @@ function StatusPill({ status }: { status: string }) {
   const map: Record<string, string> = {
     published: "bg-[var(--color-sage)]/20 text-[oklch(0.35_0.05_150)]",
     draft: "bg-[oklch(0.93_0.04_80)] text-[oklch(0.4_0.06_60)]",
-    setup: "bg-[oklch(0.92_0.02_60)] text-[oklch(0.4_0.02_60)]",
+    setup: "bg-[oklch(0.92_0.01_250)] text-[oklch(0.4_0.01_250)]",
   };
   const label =
     status === "published"

@@ -17,7 +17,7 @@ export default function LandingPage() {
               <h1 className="text-5xl sm:text-6xl leading-[1.05] font-serif">
                 Turn your Google reviews into a website your customers love.
               </h1>
-              <p className="mt-6 text-lg text-[oklch(0.4_0.02_60)] max-w-2xl">
+              <p className="mt-6 text-lg text-[oklch(0.4_0.01_250)] max-w-2xl">
                 Maponim reads what guests say about you and builds a one-page
                 website that shows why they keep coming back. Beautiful, mobile,
                 ready in minutes.
@@ -30,7 +30,7 @@ export default function LandingPage() {
                   I already have an account
                 </Link>
               </div>
-              <p className="mt-4 text-sm text-[oklch(0.5_0.02_60)]">
+              <p className="mt-4 text-sm text-[oklch(0.5_0.01_250)]">
                 No credit card. Paste your Google Maps link or your reviews —
                 we'll do the rest.
               </p>
@@ -47,7 +47,7 @@ export default function LandingPage() {
                     Step {i + 1}
                   </div>
                   <h3 className="text-xl mb-2">{s.title}</h3>
-                  <p className="text-[oklch(0.4_0.02_60)]">{s.body}</p>
+                  <p className="text-[oklch(0.4_0.01_250)]">{s.body}</p>
                 </div>
               ))}
             </div>

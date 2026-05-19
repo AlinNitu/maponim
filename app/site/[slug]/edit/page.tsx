@@ -30,7 +30,7 @@ export default async function EditPage({
     return (
       <div className="p-10 max-w-xl mx-auto">
         <h1 className="text-2xl font-serif mb-2">Content needs a refresh</h1>
-        <p className="text-[oklch(0.45_0.02_60)]">
+        <p className="text-[oklch(0.45_0.01_250)]">
           The stored content doesn't match the current schema. Regenerate from
           the wizard.
         </p>

@@ -14,8 +14,8 @@ export function Testimonials({
             key={i}
             className="rounded-2xl border border-[var(--color-line)] bg-white p-6"
           >
-            <p className="text-[oklch(0.25_0.02_60)]">"{t.text}"</p>
-            <p className="mt-3 text-sm text-[oklch(0.5_0.02_60)]">
+            <p className="text-[oklch(0.25_0.01_250)]">"{t.text}"</p>
+            <p className="mt-3 text-sm text-[oklch(0.5_0.01_250)]">
               — {t.author ?? "A guest"}
               {t.rating ? ` · ${t.rating}★` : ""}
             </p>
