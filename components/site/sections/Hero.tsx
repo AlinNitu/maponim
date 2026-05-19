@@ -13,7 +13,7 @@ function RatingBlock({ rating }: { rating: NonNullable<SiteContent["hero"]["rati
         <span className="font-serif text-4xl leading-none">
           {value.toFixed(1)}
         </span>
-        <span className="text-xs text-[oklch(0.5_0.02_60)]">/ 5</span>
+        <span className="text-xs text-[oklch(0.5_0.01_250)]">/ 5</span>
       </div>
       <div>
         <div
@@ -29,7 +29,7 @@ function RatingBlock({ rating }: { rating: NonNullable<SiteContent["hero"]["rati
             ★★★★★
           </span>
         </div>
-        <p className="mt-1.5 text-xs text-[oklch(0.5_0.02_60)]">
+        <p className="mt-1.5 text-xs text-[oklch(0.5_0.01_250)]">
           {count} reviews on {source}
         </p>
       </div>
@@ -50,7 +50,7 @@ export function Hero({
 
   const text = (
     <div>
-      <div className="text-sm font-medium tracking-wide text-[oklch(0.4_0.02_60)] mb-6">
+      <div className="text-sm font-medium tracking-wide text-[oklch(0.4_0.01_250)] mb-6">
         {brand.name}
         {brand.tagline ? (
           <span className="opacity-60"> · {brand.tagline}</span>
@@ -64,7 +64,7 @@ export function Hero({
       <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif leading-[1.05] max-w-2xl">
         {hero.headline}
       </h1>
-      <p className="mt-5 text-lg text-[oklch(0.35_0.02_60)] max-w-2xl">
+      <p className="mt-5 text-lg text-[oklch(0.35_0.01_250)] max-w-2xl">
         {hero.subheadline}
       </p>
       {(hero.primary_cta || hero.order_cta || hero.secondary_cta) && (
@@ -108,7 +108,7 @@ export function Hero({
               <div className="mt-4 text-center lg:text-left">
                 <a
                   href="#gallery"
-                  className="text-sm underline decoration-[var(--color-line)] underline-offset-4 hover:decoration-[var(--color-ink)] text-[oklch(0.45_0.02_60)]"
+                  className="text-sm underline decoration-[var(--color-line)] underline-offset-4 hover:decoration-[var(--color-ink)] text-[oklch(0.45_0.01_250)]"
                 >
                   ↓ See more photos
                 </a>

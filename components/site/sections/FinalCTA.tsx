@@ -13,7 +13,7 @@ export function FinalCTA({
           {section.headline}
         </h2>
         {section.body && (
-          <p className="mt-4 text-lg text-[oklch(0.35_0.02_60)]">
+          <p className="mt-4 text-lg text-[oklch(0.35_0.01_250)]">
             {section.body}
           </p>
         )}

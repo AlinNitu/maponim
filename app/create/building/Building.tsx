@@ -77,7 +77,7 @@ export function Building({
       <div className="min-h-[60vh] flex items-center justify-center px-5">
         <div className="card max-w-md w-full">
           <h1 className="text-2xl font-serif mb-2">Something went wrong</h1>
-          <p className="text-[oklch(0.45_0.02_60)] mb-5">{error}</p>
+          <p className="text-[oklch(0.45_0.01_250)] mb-5">{error}</p>
           <div className="flex gap-3">
             <button onClick={retry} className="btn btn-primary">
               Try again
@@ -102,10 +102,10 @@ export function Building({
           Building your site for{" "}
           <span className="text-[var(--color-ember)]">{brandName}</span>
         </h1>
-        <p className="mt-4 text-[oklch(0.45_0.02_60)] min-h-[1.5em] transition-opacity">
+        <p className="mt-4 text-[oklch(0.45_0.01_250)] min-h-[1.5em] transition-opacity">
           {MESSAGES[messageIndex]}
         </p>
-        <p className="mt-8 text-sm text-[oklch(0.5_0.02_60)]">
+        <p className="mt-8 text-sm text-[oklch(0.5_0.01_250)]">
           This takes about a minute. Don't refresh the page.
         </p>
       </div>

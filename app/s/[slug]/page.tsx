@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { SiteContentSchema } from "@/lib/ai/schemas";
 import { Site } from "@/components/site/Site";
+import { getOwnerTierByBusinessId } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ async function loadPublishedSite(slug: string) {
 
   const parsed = SiteContentSchema.safeParse(site.content);
   if (!parsed.success) return null;
-  return { content: parsed.data };
+  return { content: parsed.data, businessId: site.business_id as string };
 }
 
 export async function generateMetadata({
@@ -43,5 +44,6 @@ export default async function PublicSitePage({
   const { slug } = await params;
   const data = await loadPublishedSite(slug);
   if (!data) notFound();
-  return <Site content={data.content} />;
+  const tier = await getOwnerTierByBusinessId(data.businessId);
+  return <Site content={data.content} tier={tier} />;
 }

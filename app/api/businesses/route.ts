@@ -1,9 +1,37 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 
 export const runtime = "nodejs";
+
+function randomSuffix() {
+  return Math.random().toString(36).slice(2, 6);
+}
+
+// Slug uniqueness is global (table-level constraint), but the authenticated
+// client can only see the current user's rows via RLS. Use the service-role
+// admin client so the check sees every existing slug.
+async function findFreeSlug(base: string): Promise<string> {
+  const admin = createAdminClient();
+  const { data: baseHit } = await admin
+    .from("businesses")
+    .select("id")
+    .eq("slug", base)
+    .maybeSingle();
+  if (!baseHit) return base;
+  for (let i = 0; i < 8; i++) {
+    const candidate = `${base}-${randomSuffix()}`;
+    const { data: hit } = await admin
+      .from("businesses")
+      .select("id")
+      .eq("slug", candidate)
+      .maybeSingle();
+    if (!hit) return candidate;
+  }
+  throw new Error("Could not find a unique slug after 8 attempts");
+}
 
 const BodySchema = z.object({
   name: z.string().min(1).max(120),
@@ -35,15 +63,14 @@ export async function POST(request: Request) {
   const body = parsed.data;
 
   const baseSlug = slugify(body.name) || "site";
-  let slug = baseSlug;
-  for (let i = 0; i < 5; i++) {
-    const { data: existing } = await supabase
-      .from("businesses")
-      .select("id")
-      .eq("slug", slug)
-      .maybeSingle();
-    if (!existing) break;
-    slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+  let slug: string;
+  try {
+    slug = await findFreeSlug(baseSlug);
+  } catch (err) {
+    return new NextResponse(
+      err instanceof Error ? err.message : "Slug allocation failed",
+      { status: 500 },
+    );
   }
 
   const social: Record<string, string> = {};
@@ -54,27 +81,43 @@ export async function POST(request: Request) {
   if (body.user_rating_count)
     social.user_rating_count = String(body.user_rating_count);
 
-  const { data: biz, error } = await supabase
-    .from("businesses")
-    .insert({
-      user_id: user.id,
-      name: body.name,
-      slug,
-      google_place_id: body.google_place_id ?? null,
-      category: body.category || null,
-      city: body.city || null,
-      country: body.country || null,
-      phone: body.phone || null,
-      address: body.address || null,
-      website: body.website || null,
-      social,
-      cta_preference: body.cta_preference ?? null,
-    })
-    .select("id")
-    .single();
+  // Retry on Postgres unique-constraint violation (code 23505) — handles the
+  // race where another user grabs our slug between findFreeSlug and INSERT.
+  let biz: { id: string } | null = null;
+  let lastError: { code?: string; message?: string } | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await supabase
+      .from("businesses")
+      .insert({
+        user_id: user.id,
+        name: body.name,
+        slug,
+        google_place_id: body.google_place_id ?? null,
+        category: body.category || null,
+        city: body.city || null,
+        country: body.country || null,
+        phone: body.phone || null,
+        address: body.address || null,
+        website: body.website || null,
+        social,
+        cta_preference: body.cta_preference ?? null,
+      })
+      .select("id")
+      .single();
+    if (data) {
+      biz = data;
+      break;
+    }
+    lastError = error;
+    if (error?.code === "23505") {
+      slug = `${baseSlug}-${randomSuffix()}`;
+      continue;
+    }
+    break;
+  }
 
-  if (error || !biz) {
-    return new NextResponse(error?.message ?? "Insert failed", { status: 500 });
+  if (!biz) {
+    return new NextResponse(lastError?.message ?? "Insert failed", { status: 500 });
   }
 
   if (body.importedReviews.length > 0) {

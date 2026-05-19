@@ -13,7 +13,7 @@ export function Signature({ items }: { items: SiteContent["signature"] }) {
     <Section
       eyebrow="Don't miss"
       title="Signature experiences"
-      className="bg-[oklch(0.96_0.015_80)]"
+      className="bg-[oklch(0.96_0.005_240)]"
     >
       <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {items.map((item, i) => (
@@ -25,7 +25,7 @@ export function Signature({ items }: { items: SiteContent["signature"] }) {
               {KIND_LABEL[item.kind] ?? item.kind}
             </div>
             <h3 className="text-xl mb-2 font-serif">{item.name}</h3>
-            <p className="text-[oklch(0.35_0.02_60)] text-sm">{item.description}</p>
+            <p className="text-[oklch(0.35_0.01_250)] text-sm">{item.description}</p>
           </li>
         ))}
       </ul>

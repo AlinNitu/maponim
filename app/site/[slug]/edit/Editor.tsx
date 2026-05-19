@@ -182,7 +182,7 @@ export function Editor({
                     why_love: c.why_love.filter((_, idx) => idx !== i),
                   }))
                 }
-                className="text-sm text-[oklch(0.5_0.02_60)] hover:text-red-700"
+                className="text-sm text-[oklch(0.5_0.01_250)] hover:text-red-700"
               >
                 Remove
               </button>
@@ -269,7 +269,7 @@ export function Editor({
                     testimonials: c.testimonials.filter((_, idx) => idx !== i),
                   }))
                 }
-                className="text-sm text-[oklch(0.5_0.02_60)] hover:text-red-700"
+                className="text-sm text-[oklch(0.5_0.01_250)] hover:text-red-700"
               >
                 Remove
               </button>
@@ -394,7 +394,7 @@ function CTAEditor({
 }) {
   return (
     <div className="rounded-xl border border-[var(--color-line)] p-4 space-y-3 bg-white">
-      <p className="text-sm font-medium text-[oklch(0.3_0.02_60)]">{label}</p>
+      <p className="text-sm font-medium text-[oklch(0.3_0.01_250)]">{label}</p>
       <Text
         label="Button label"
         value={value.label}
