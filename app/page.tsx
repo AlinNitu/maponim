@@ -31,7 +31,7 @@ export default function LandingPage() {
                 </Link>
               </div>
               <p className="mt-4 text-sm text-[oklch(0.5_0.01_250)]">
-                No credit card. Paste your Google Maps link or your reviews —
+                No credit card. Paste your Google Maps link and
                 we'll do the rest.
               </p>
             </div>
