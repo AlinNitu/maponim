@@ -86,14 +86,20 @@ export async function POST(request: Request) {
   //    and purchase. Mismatch beyond a small tolerance → reject.
   let wholesaleCents: number;
   try {
-    const { available, premium } = await getAvailability(host);
-    if (!available || premium) {
+    const { available } = await getAvailability(host);
+    if (!available) {
       return new NextResponse(
         "That domain is no longer available. Try another.",
         { status: 410 },
       );
     }
     const price = await getPriceCents(host);
+    if (price.premium) {
+      return new NextResponse(
+        "That domain is premium-priced and not sold through Maponim. Try another.",
+        { status: 410 },
+      );
+    }
     wholesaleCents = price.cents;
   } catch (err) {
     if (err instanceof VercelApiError) {

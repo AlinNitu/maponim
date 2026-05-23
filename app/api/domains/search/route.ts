@@ -1,8 +1,8 @@
 // Live availability + pricing search across our supported TLDs.
-// Returns one row per TLD with availability and retail price.
 //
-// Premium domains are filtered out (per launch decision). TLDs Vercel can't
-// sell return `unsupported: true` so the UI can hide them silently.
+// Uses Vercel's batch availability endpoint to check all 13 TLDs in one round
+// trip, then fetches per-domain pricing only for the available ones. Premium
+// (string-priced) domains are hidden per launch decision.
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -14,7 +14,11 @@ import {
   toRetail,
   type DomainPriceQuote,
 } from "@/lib/domains";
-import { getAvailability, getPriceCents, VercelApiError } from "@/lib/vercel";
+import {
+  getBulkAvailability,
+  getPriceCents,
+  VercelApiError,
+} from "@/lib/vercel";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -36,8 +40,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ keyword, results: [] satisfies DomainPriceQuote[] });
   }
 
-  // Surface a clear config error before hitting Vercel, otherwise it shows up
-  // as the misleading "all premium/taken" UI message.
   if (!process.env.VERCEL_API_TOKEN || !process.env.VERCEL_PROJECT_ID) {
     return new NextResponse(
       "Domain search isn't configured (missing VERCEL_API_TOKEN or VERCEL_PROJECT_ID).",
@@ -45,31 +47,16 @@ export async function POST(request: Request) {
     );
   }
 
+  const hosts = SUPPORTED_TLDS.map((tld) => `${keyword}.${tld}`);
+
   let results: DomainPriceQuote[];
   try {
-    // Fan out one availability + one price call per TLD, in parallel.
+    const availabilityMap = await getBulkAvailability(hosts);
     results = await Promise.all(
-      SUPPORTED_TLDS.map((tld) => quote(`${keyword}.${tld}`, tld)),
+      SUPPORTED_TLDS.map((tld) => quoteOne(tld, keyword, availabilityMap)),
     );
   } catch (err) {
-    if (err instanceof VercelApiError) {
-      console.error(
-        `Vercel API ${err.status} during domain search:`,
-        JSON.stringify(err.payload),
-      );
-      const message =
-        err.status === 401 || err.status === 403
-          ? "Domain search authentication failed. The VERCEL_API_TOKEN is missing, invalid, or doesn't have permission to use Domains."
-          : err.status === 429
-            ? "Domain search hit a rate limit. Try again in a few seconds."
-            : `Domain search failed (Vercel returned ${err.status}).`;
-      return new NextResponse(message, { status: 500 });
-    }
-    console.error(
-      "Unexpected error during domain search:",
-      err instanceof Error ? err.message : err,
-    );
-    return new NextResponse("Domain search failed.", { status: 500 });
+    return surfaceVercelError(err);
   }
 
   results.sort((a, b) => {
@@ -83,13 +70,21 @@ export async function POST(request: Request) {
   return NextResponse.json({ keyword, results });
 }
 
-async function quote(host: string, tld: string): Promise<DomainPriceQuote> {
+async function quoteOne(
+  tld: string,
+  keyword: string,
+  availabilityMap: Map<string, boolean>,
+): Promise<DomainPriceQuote> {
+  const host = `${keyword}.${tld}`;
+  const available = availabilityMap.get(host.toLowerCase()) ?? false;
+  if (!available) {
+    return { host, tld, available: false, premium: false };
+  }
   try {
-    const { available, premium } = await getAvailability(host);
-    if (!available || premium) {
-      return { host, tld, available: false, premium };
-    }
     const price = await getPriceCents(host);
+    if (price.premium) {
+      return { host, tld, available: true, premium: true };
+    }
     return {
       host,
       tld,
@@ -99,19 +94,38 @@ async function quote(host: string, tld: string): Promise<DomainPriceQuote> {
       retailCents: toRetail(price.cents),
     };
   } catch (err) {
-    // Vercel returns 400 specifically when it doesn't sell a TLD. That's not
-    // a real failure — just skip the row. Re-throw anything else so the parent
-    // catches it and surfaces a clear error to the UI.
-    if (err instanceof VercelApiError && err.status === 400) {
-      // Log the payload so deployment logs reveal what Vercel actually said —
-      // most 400s should be genuine "TLD not sold," but if every TLD comes
-      // back 400 (including .com), it's a different issue (auth, endpoint).
+    // Per-TLD pricing failure — hide the row, log for debugging. Don't blow up
+    // the whole search just because one TLD's pricing failed.
+    if (err instanceof VercelApiError) {
       console.warn(
-        `Vercel 400 for ${host}:`,
+        `Vercel pricing ${err.status} for ${host}:`,
         JSON.stringify(err.payload),
       );
-      return { host, tld, available: false, premium: false, unsupported: true };
+      if (err.status === 400) {
+        return { host, tld, available: false, premium: false, unsupported: true };
+      }
     }
     throw err;
   }
+}
+
+function surfaceVercelError(err: unknown): NextResponse {
+  if (err instanceof VercelApiError) {
+    console.error(
+      `Vercel API ${err.status} during domain search:`,
+      JSON.stringify(err.payload),
+    );
+    const message =
+      err.status === 401 || err.status === 403
+        ? "Domain search authentication failed. Check VERCEL_API_TOKEN."
+        : err.status === 429
+          ? "Domain search hit a rate limit. Try again in a few seconds."
+          : `Domain search failed (Vercel ${err.status}${err.code ? `: ${err.code}` : ""}).`;
+    return new NextResponse(message, { status: 500 });
+  }
+  console.error(
+    "Unexpected error during domain search:",
+    err instanceof Error ? err.message : err,
+  );
+  return new NextResponse("Domain search failed.", { status: 500 });
 }

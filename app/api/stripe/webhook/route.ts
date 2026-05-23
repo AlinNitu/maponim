@@ -3,11 +3,6 @@ import type Stripe from "stripe";
 import { stripe, isStripeTestMode } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertEnv } from "@/lib/utils";
-import {
-  buyDomain,
-  addDomainToProject,
-  VercelApiError,
-} from "@/lib/vercel";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -188,55 +183,26 @@ async function handleDomainPurchase(
   }
 
   // Live mode: real Vercel purchase + project attachment.
-  const wholesaleCents = Number(meta.wholesale_cents) || 0;
-  const expectedPriceUsd = wholesaleCents / 100;
-
-  try {
-    const purchase = await buyDomain({
-      name: host,
-      expectedPriceUsd,
-      renew: false, // we control renewals through Stripe
-    });
-
-    // Attach to our Vercel project so middleware routing works. Best-effort —
-    // if this fails we still record the purchase; the domain is registered to
-    // our account and can be attached manually.
-    try {
-      await addDomainToProject(host);
-    } catch (attachErr) {
-      console.error(
-        `Vercel project-attach failed for ${host}:`,
-        attachErr instanceof Error ? attachErr.message : attachErr,
-      );
-    }
-
-    await admin.from("domains").insert({
-      site_id: siteId,
-      host,
-      status: "active",
-      vercel_domain_id: purchase.vercelDomainId,
-      stripe_subscription_id: subscriptionId,
-      expires_at: purchase.expiresAt?.toISOString() ?? null,
-    });
-  } catch (err) {
-    console.error(
-      `Vercel domain purchase failed for ${host}:`,
-      err instanceof Error ? err.message : err,
-    );
-    await refundDomainSubscription(subscriptionId);
-    await admin.from("domains").insert({
-      site_id: siteId,
-      host,
-      status: "error",
-      stripe_subscription_id: subscriptionId,
-      error:
-        err instanceof VercelApiError
-          ? `Vercel API ${err.status}: ${JSON.stringify(err.payload)}`
-          : err instanceof Error
-            ? err.message
-            : String(err),
-    });
-  }
+  //
+  // TODO(live mode): the new Vercel Registrar buy endpoint requires WHOIS
+  // contact information per ICANN rules. We currently fail the purchase + refund
+  // because we don't collect it yet. Before flipping Stripe to live mode we
+  // need to extend the purchase form to collect: firstName, lastName, email,
+  // phone (E.164), address1, city, state, zip, country, and stash it on the
+  // checkout session metadata (or fetch it from the Stripe customer billing
+  // address) so we can pass it through here.
+  console.error(
+    `Live-mode domain purchase for ${host} is not yet wired (missing contact-info collection). Refunding.`,
+  );
+  await refundDomainSubscription(subscriptionId);
+  await admin.from("domains").insert({
+    site_id: siteId,
+    host,
+    status: "error",
+    stripe_subscription_id: subscriptionId,
+    error:
+      "Live-mode domain purchase is not yet wired — contact information collection is pending. Payment refunded.",
+  });
 }
 
 // Cancel the subscription + refund the most recent invoice when a domain
