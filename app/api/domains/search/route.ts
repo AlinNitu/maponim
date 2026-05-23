@@ -103,6 +103,13 @@ async function quote(host: string, tld: string): Promise<DomainPriceQuote> {
     // a real failure — just skip the row. Re-throw anything else so the parent
     // catches it and surfaces a clear error to the UI.
     if (err instanceof VercelApiError && err.status === 400) {
+      // Log the payload so deployment logs reveal what Vercel actually said —
+      // most 400s should be genuine "TLD not sold," but if every TLD comes
+      // back 400 (including .com), it's a different issue (auth, endpoint).
+      console.warn(
+        `Vercel 400 for ${host}:`,
+        JSON.stringify(err.payload),
+      );
       return { host, tld, available: false, premium: false, unsupported: true };
     }
     throw err;
