@@ -259,15 +259,24 @@ function DomainResultRow({
 function ProvisioningView({ host }: { host: string }) {
   const router = useRouter();
   const [longWait, setLongWait] = useState(false);
+  const [givenUp, setGivenUp] = useState(false);
   const seenRef = useRef(false);
 
   // Poll the list endpoint until we see the domain marked active.
+  // Stop polling after 3 minutes — at that point the purchase likely failed
+  // OR the URL is stale (e.g. user bookmarked /preview?domain_purchased=…).
   useEffect(() => {
     let cancelled = false;
     const startedAt = Date.now();
     const interval = setInterval(async () => {
       if (cancelled) return;
-      if (Date.now() - startedAt > 60_000) setLongWait(true);
+      const elapsed = Date.now() - startedAt;
+      if (elapsed > 60_000) setLongWait(true);
+      if (elapsed > 180_000) {
+        setGivenUp(true);
+        clearInterval(interval);
+        return;
+      }
       try {
         const res = await fetch("/api/domains");
         if (!res.ok) return;
@@ -288,6 +297,28 @@ function ProvisioningView({ host }: { host: string }) {
       clearInterval(interval);
     };
   }, [host, router]);
+
+  if (givenUp) {
+    return (
+      <div className="card space-y-3">
+        <p className="font-medium">We couldn't confirm {host} is live.</p>
+        <p className="text-sm text-[oklch(0.5_0.01_250)]">
+          The purchase may have failed, or this page link is stale. Try
+          refreshing — if the domain doesn't appear, search for one below.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            router.replace(window.location.pathname);
+            router.refresh();
+          }}
+          className="btn btn-ghost"
+        >
+          Refresh
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="card flex items-start gap-4">
@@ -343,6 +374,10 @@ function ManagementView({ domain }: { domain: ExistingDomain }) {
         method: "DELETE",
       });
       if (!res.ok) throw new Error(await res.text());
+      // Replace the URL with a clean preview path so any leftover
+      // ?domain_purchased= from the original purchase redirect doesn't
+      // trigger ProvisioningView for a domain that no longer exists.
+      router.replace(window.location.pathname);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not disconnect");
