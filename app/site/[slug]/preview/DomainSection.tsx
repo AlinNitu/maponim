@@ -78,7 +78,7 @@ function Wrapper({ children }: { children: React.ReactNode }) {
     <section className="bg-[var(--color-cream)] border-y border-[var(--color-line)]">
       <div className="mx-auto max-w-6xl px-5 sm:px-8 py-10">
         <div className="flex items-baseline justify-between mb-5">
-          <h2 className="text-2xl font-serif">Your domain</h2>
+          <h2 className="text-2xl font-serif">Choose your domain</h2>
         </div>
         {children}
       </div>
