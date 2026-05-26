@@ -11,6 +11,7 @@ import { Practical } from "./sections/Practical";
 import { FAQ } from "./sections/FAQ";
 import { FinalCTA } from "./sections/FinalCTA";
 import { Watermark } from "./Watermark";
+import { SocialIcons } from "./SocialIcons";
 
 export function Site({
   content,
@@ -36,10 +37,15 @@ export function Site({
       {content.testimonials.length > 0 && (
         <Testimonials items={content.testimonials} />
       )}
-      <Practical info={content.practical} />
+      <Practical info={content.practical} socials={content.socials} />
       {content.faq.length > 0 && <FAQ items={content.faq} />}
       <FinalCTA section={content.final_cta} />
       <footer className="border-t border-[var(--color-line)] py-8 text-center text-sm text-[oklch(0.5_0.01_250)]">
+        {content.socials && (
+          <div className="mb-4 flex justify-center">
+            <SocialIcons socials={content.socials} />
+          </div>
+        )}
         <div>{content.brand.name}</div>
         <div className="mt-1">
           {content.attribution ?? "Place data powered by Google."} · Site by{" "}

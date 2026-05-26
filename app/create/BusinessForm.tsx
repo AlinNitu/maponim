@@ -16,6 +16,9 @@ interface FormState {
   google_maps_uri?: string;
   reservation_link?: string;
   order_link?: string;
+  facebook?: string;
+  instagram?: string;
+  tiktok?: string;
   rating?: number;
   user_rating_count?: number;
 }
@@ -160,77 +163,127 @@ export function BusinessForm() {
       </div>
 
       {formVisible && (
-        <form onSubmit={onSubmit} className="card space-y-5">
-          <div>
-            <label className="label">Business name *</label>
-            <input
-              className="field"
-              value={form.name}
-              onChange={(e) => update("name", e.target.value)}
-              placeholder="The Black Sheep"
-              required
-            />
+        <form onSubmit={onSubmit} className="space-y-6">
+          <div className="card space-y-5">
+            <div>
+              <label className="label">Business name *</label>
+              <input
+                className="field"
+                value={form.name}
+                onChange={(e) => update("name", e.target.value)}
+                placeholder="The Black Sheep"
+                required
+              />
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="label">Category</label>
+                <input
+                  className="field"
+                  value={form.category}
+                  onChange={(e) => update("category", e.target.value)}
+                  placeholder="Bar, Café, Restaurant…"
+                />
+              </div>
+              <div>
+                <label className="label">Phone</label>
+                <input
+                  className="field"
+                  value={form.phone}
+                  onChange={(e) => update("phone", e.target.value)}
+                  placeholder="+351 …"
+                />
+              </div>
+              <div>
+                <label className="label">City</label>
+                <input
+                  className="field"
+                  value={form.city}
+                  onChange={(e) => update("city", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Country</label>
+                <input
+                  className="field"
+                  value={form.country}
+                  onChange={(e) => update("country", e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label">Address</label>
+                <input
+                  className="field"
+                  value={form.address}
+                  onChange={(e) => update("address", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Reservation link (optional)</label>
+                <input
+                  className="field"
+                  value={form.reservation_link ?? ""}
+                  onChange={(e) => update("reservation_link", e.target.value)}
+                  placeholder="https://"
+                />
+              </div>
+              <div>
+                <label className="label">Online order link (optional)</label>
+                <input
+                  className="field"
+                  value={form.order_link ?? ""}
+                  onChange={(e) => update("order_link", e.target.value)}
+                  placeholder="https://"
+                />
+              </div>
+            </div>
           </div>
-          <div className="grid sm:grid-cols-2 gap-4">
+
+          <div className="card space-y-5">
             <div>
-              <label className="label">Category</label>
-              <input
-                className="field"
-                value={form.category}
-                onChange={(e) => update("category", e.target.value)}
-                placeholder="Bar, Café, Restaurant…"
-              />
+              <h2 className="text-lg font-medium mb-1">Socials</h2>
+              <p className="text-sm text-[oklch(0.45_0.01_250)]">
+                Optional. Paste the full URL from each profile and we'll show
+                links on your site.
+              </p>
             </div>
-            <div>
-              <label className="label">Phone</label>
-              <input
-                className="field"
-                value={form.phone}
-                onChange={(e) => update("phone", e.target.value)}
-                placeholder="+351 …"
-              />
-            </div>
-            <div>
-              <label className="label">City</label>
-              <input
-                className="field"
-                value={form.city}
-                onChange={(e) => update("city", e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label">Country</label>
-              <input
-                className="field"
-                value={form.country}
-                onChange={(e) => update("country", e.target.value)}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="label">Address</label>
-              <input
-                className="field"
-                value={form.address}
-                onChange={(e) => update("address", e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label">Reservation link (optional)</label>
-              <input
-                className="field"
-                value={form.reservation_link ?? ""}
-                onChange={(e) => update("reservation_link", e.target.value)}
-                placeholder="https://"
-              />
-            </div>
-            <div>
-              <label className="label">Online order link (optional)</label>
-              <input
-                className="field"
-                value={form.order_link ?? ""}
-                onChange={(e) => update("order_link", e.target.value)}
-                placeholder="https://"
-              />
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="label">Facebook</label>
+                <input
+                  type="url"
+                  className="field"
+                  value={form.facebook ?? ""}
+                  onChange={(e) => update("facebook", e.target.value)}
+                  placeholder="https://www.facebook.com/yourplace"
+                  inputMode="url"
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label className="label">Instagram</label>
+                <input
+                  type="url"
+                  className="field"
+                  value={form.instagram ?? ""}
+                  onChange={(e) => update("instagram", e.target.value)}
+                  placeholder="https://www.instagram.com/yourplace"
+                  inputMode="url"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label">TikTok</label>
+                <input
+                  type="url"
+                  className="field"
+                  value={form.tiktok ?? ""}
+                  onChange={(e) => update("tiktok", e.target.value)}
+                  placeholder="https://www.tiktok.com/@yourplace"
+                  inputMode="url"
+                  autoComplete="off"
+                />
+              </div>
             </div>
           </div>
 

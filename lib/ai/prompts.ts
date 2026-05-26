@@ -52,7 +52,7 @@ HARD RULES:
 7. CTA button labels and URLs ("primary_cta" and "secondary_cta") are attached by the server after you finish. NEVER write these fields. Focus on the headline and subheadline; they need to read well without depending on any CTA copy.
 8. Punctuation: NEVER use em dashes (—) anywhere in user-visible copy (headlines, subheadlines, body, testimonials, FAQ, CTA labels). Em dashes are a common AI tell. Use a comma, a period, parentheses, or just split into two sentences. Do not substitute "--" or en dashes (–) in place of em dashes either. (En dashes are fine ONLY inside word-count ranges like "5–10 minutes" if you have a reason to use a numeric range.)
 9. Output ONLY valid JSON matching the schema below. Match every field name EXACTLY as written. No prose outside the JSON. No markdown fences.
-10. NEVER include image URLs, photo data, "image", "gallery", "rating", "primary_cta", "order_cta", "secondary_cta", "place_id", or "attribution_photos" fields. Photos, rating block, CTA buttons, and the map embed are attached to the page by the server after you finish. Headlines and copy must read well on their own, with or without these.
+10. NEVER include image URLs, photo data, "image", "gallery", "rating", "primary_cta", "order_cta", "secondary_cta", "place_id", "socials", or "attribution_photos" fields. Photos, rating block, CTA buttons, map embed, and social links are attached to the page by the server after you finish. Headlines and copy must read well on their own, with or without these.
 
 OUTPUT SCHEMA (TypeScript):
 type CTA = {

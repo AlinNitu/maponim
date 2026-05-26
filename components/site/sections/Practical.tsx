@@ -1,7 +1,14 @@
 import { Section } from "../Section";
 import type { SiteContent } from "@/lib/ai/schemas";
+import { SocialIcons } from "../SocialIcons";
 
-export function Practical({ info }: { info: SiteContent["practical"] }) {
+export function Practical({
+  info,
+  socials,
+}: {
+  info: SiteContent["practical"];
+  socials?: SiteContent["socials"];
+}) {
   const items: Array<{ label: string; value: string; href?: string }> = [];
   if (info.address) {
     items.push({
@@ -33,8 +40,11 @@ export function Practical({ info }: { info: SiteContent["practical"] }) {
 
   const embedKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY;
   const showMap = Boolean(info.place_id && embedKey);
+  const hasSocials = Boolean(
+    socials?.facebook || socials?.instagram || socials?.tiktok,
+  );
 
-  if (items.length === 0 && !showMap) return null;
+  if (items.length === 0 && !showMap && !hasSocials) return null;
 
   return (
     <Section
@@ -65,10 +75,24 @@ export function Practical({ info }: { info: SiteContent["practical"] }) {
           ))}
         </ul>
       )}
+      {hasSocials && socials && (
+        <div
+          className={items.length > 0 ? "mt-8 flex items-center gap-4" : "flex items-center gap-4"}
+        >
+          <span className="text-xs uppercase tracking-wide opacity-70">
+            Follow us
+          </span>
+          <SocialIcons
+            socials={socials}
+            itemClassName="h-5 w-5"
+            className="flex items-center gap-4 text-[var(--color-cream)]"
+          />
+        </div>
+      )}
       {showMap && (
         <div
           className={
-            items.length > 0
+            items.length > 0 || hasSocials
               ? "mt-10 aspect-[4/3] lg:aspect-[16/7] w-full overflow-hidden rounded-2xl border border-white/10"
               : "aspect-[4/3] lg:aspect-[16/7] w-full overflow-hidden rounded-2xl border border-white/10"
           }

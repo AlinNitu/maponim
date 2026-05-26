@@ -45,6 +45,9 @@ const BodySchema = z.object({
   google_maps_uri: z.string().max(240).optional(),
   reservation_link: z.string().max(240).optional(),
   order_link: z.string().max(240).optional(),
+  facebook: z.string().max(240).optional(),
+  instagram: z.string().max(240).optional(),
+  tiktok: z.string().max(240).optional(),
   cta_preference: z
     .enum(["reserve", "call", "directions", "order", "menu"])
     .optional(),
@@ -77,6 +80,9 @@ export async function POST(request: Request) {
   if (body.reservation_link) social.reservation = body.reservation_link;
   if (body.order_link) social.order = body.order_link;
   if (body.google_maps_uri) social.google_maps = body.google_maps_uri;
+  if (body.facebook) social.facebook = body.facebook.trim();
+  if (body.instagram) social.instagram = body.instagram.trim();
+  if (body.tiktok) social.tiktok = body.tiktok.trim();
   if (body.rating) social.rating = String(body.rating);
   if (body.user_rating_count)
     social.user_rating_count = String(body.user_rating_count);

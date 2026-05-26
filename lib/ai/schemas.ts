@@ -124,6 +124,12 @@ export const FAQItemSchema = z.object({
   answer: z.string(),
 });
 
+export const SocialsSchema = z.object({
+  facebook: z.string().optional(),
+  instagram: z.string().optional(),
+  tiktok: z.string().optional(),
+});
+
 export const SiteContentSchema = z.object({
   brand: z.object({
     name: z.string(),
@@ -143,6 +149,7 @@ export const SiteContentSchema = z.object({
     cta: CTASchema,
   }),
   gallery: z.array(SiteImageSchema).default([]), // attached server-side
+  socials: SocialsSchema.optional(), // attached server-side from business.social
   attribution: z.string().optional(), // e.g. "Place data powered by Google"
   attribution_photos: z.string().optional(), // attached server-side
 });

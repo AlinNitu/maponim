@@ -182,6 +182,17 @@ export async function POST(
         }
       : undefined;
 
+    // Owner-supplied social URLs (from businesses.social JSONB). Only include
+    // the field if a URL was provided so the renderer can hide empty rows.
+    const socials =
+      social.facebook || social.instagram || social.tiktok
+        ? {
+            facebook: social.facebook || undefined,
+            instagram: social.instagram || undefined,
+            tiktok: social.tiktok || undefined,
+          }
+        : undefined;
+
     const finalContent: SiteContent = {
       ...content,
       hero: {
@@ -197,6 +208,7 @@ export async function POST(
         place_id: biz.google_place_id ?? undefined,
       },
       gallery: photos.gallery,
+      socials,
       attribution_photos: photos.attribution_summary,
     };
 
