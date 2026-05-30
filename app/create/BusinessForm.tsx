@@ -2,6 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  MapPin,
+  Search,
+  Check,
+  Store,
+  Share2,
+  ArrowRight,
+} from "lucide-react";
+import { IconBadge } from "@/components/ui/IconBadge";
 import type { PlaceDetails } from "@/lib/places/types";
 
 interface FormState {
@@ -36,18 +45,15 @@ const EMPTY: FormState = {
 export function BusinessForm() {
   const router = useRouter();
 
-  // URL lookup state
   const [url, setUrl] = useState("");
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
 
-  // Editable form state
   const [form, setForm] = useState<FormState>(EMPTY);
   const [importedReviews, setImportedReviews] = useState<string[]>([]);
   const [formVisible, setFormVisible] = useState(false);
   const [resolved, setResolved] = useState(false);
 
-  // Submit state
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -121,27 +127,40 @@ export function BusinessForm() {
 
   return (
     <div className="space-y-6">
+      {/* Lookup card */}
       <div className="card">
-        <h2 className="text-lg font-medium mb-1">Paste your Google Maps link</h2>
-        <p className="text-sm text-[oklch(0.45_0.01_250)] mb-4">
-          Open your business in Google Maps, tap <strong>Share</strong>, and
-          paste the link below. We'll grab the name, address, phone, and
-          recent reviews automatically.
-        </p>
+        <div className="flex items-start gap-3 mb-4">
+          <IconBadge icon={<MapPin size={18} />} tint="teal" size="md" />
+          <div>
+            <h2 className="text-lg font-medium">Paste your Google Maps link</h2>
+            <p className="text-sm text-[oklch(0.45_0.02_265)]">
+              Open your business in Google Maps, tap <strong>Share</strong>,
+              and paste the link below. We'll grab the name, address, phone,
+              and recent reviews automatically.
+            </p>
+          </div>
+        </div>
         <form onSubmit={onLookup} className="flex gap-2">
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://maps.app.goo.gl/…"
-            className="field"
-            inputMode="url"
-            autoComplete="off"
-          />
+          <div className="relative flex-1">
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[oklch(0.50_0.02_265)] pointer-events-none"
+            />
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://maps.app.goo.gl/…"
+              className="field !pl-9"
+              inputMode="url"
+              autoComplete="off"
+            />
+          </div>
           <button
             type="submit"
             disabled={resolving || !url.trim()}
-            className="btn btn-primary whitespace-nowrap"
+            className="btn btn-gradient whitespace-nowrap"
           >
+            <Share2 size={16} />
             {resolving ? "Looking up…" : "Look up"}
           </button>
         </form>
@@ -149,103 +168,127 @@ export function BusinessForm() {
           <p className="text-sm text-red-700 mt-3">{resolveError}</p>
         )}
         {resolved && (
-          <p className="text-sm text-[var(--color-sage)] mt-3">
-            Found <strong>{form.name}</strong>. Review the details below and
-            edit anything that's off.
-            {importedReviews.length > 0 && (
-              <>
-                {" "}Also imported {importedReviews.length} recent review
-                {importedReviews.length === 1 ? "" : "s"} from Google.
-              </>
-            )}
-          </p>
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-[var(--tint-mint)] p-3">
+            <span
+              className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/70 text-[oklch(0.40_0.10_165)]"
+              aria-hidden
+            >
+              <Check size={12} strokeWidth={3} />
+            </span>
+            <p className="text-sm text-[oklch(0.30_0.10_165)]">
+              Found <strong>{form.name}</strong>. Review the details below and
+              edit anything that's off.
+              {/* {importedReviews.length > 0 && (
+                <>
+                  {" "}Imported a few recent review
+                  {importedReviews.length === 1 ? "" : "s"} from Google.
+                </>
+              )} */}
+            </p>
+          </div>
         )}
       </div>
 
       {formVisible && (
         <form onSubmit={onSubmit} className="space-y-6">
-          <div className="card space-y-5">
-            <div>
-              <label className="label">Business name *</label>
-              <input
-                className="field"
-                value={form.name}
-                onChange={(e) => update("name", e.target.value)}
-                placeholder="The Black Sheep"
-                required
-              />
+          <div className="card">
+            <div className="flex items-start gap-3 mb-5">
+              <IconBadge icon={<Store size={18} />} tint="violet" size="md" />
+              <div>
+                <h2 className="text-lg font-medium">Business details</h2>
+                <p className="text-sm text-[oklch(0.45_0.02_265)]">
+                  Edit anything we got wrong.
+                </p>
+              </div>
             </div>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-4">
               <div>
-                <label className="label">Category</label>
+                <label className="label">Business name *</label>
                 <input
                   className="field"
-                  value={form.category}
-                  onChange={(e) => update("category", e.target.value)}
-                  placeholder="Bar, Café, Restaurant…"
+                  value={form.name}
+                  onChange={(e) => update("name", e.target.value)}
+                  placeholder="The Black Sheep"
+                  required
                 />
               </div>
-              <div>
-                <label className="label">Phone</label>
-                <input
-                  className="field"
-                  value={form.phone}
-                  onChange={(e) => update("phone", e.target.value)}
-                  placeholder="+351 …"
-                />
-              </div>
-              <div>
-                <label className="label">City</label>
-                <input
-                  className="field"
-                  value={form.city}
-                  onChange={(e) => update("city", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Country</label>
-                <input
-                  className="field"
-                  value={form.country}
-                  onChange={(e) => update("country", e.target.value)}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="label">Address</label>
-                <input
-                  className="field"
-                  value={form.address}
-                  onChange={(e) => update("address", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Reservation link (optional)</label>
-                <input
-                  className="field"
-                  value={form.reservation_link ?? ""}
-                  onChange={(e) => update("reservation_link", e.target.value)}
-                  placeholder="https://"
-                />
-              </div>
-              <div>
-                <label className="label">Online order link (optional)</label>
-                <input
-                  className="field"
-                  value={form.order_link ?? ""}
-                  onChange={(e) => update("order_link", e.target.value)}
-                  placeholder="https://"
-                />
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="label">Category</label>
+                  <input
+                    className="field"
+                    value={form.category}
+                    onChange={(e) => update("category", e.target.value)}
+                    placeholder="Bar, Café, Restaurant…"
+                  />
+                </div>
+                <div>
+                  <label className="label">Phone</label>
+                  <input
+                    className="field"
+                    value={form.phone}
+                    onChange={(e) => update("phone", e.target.value)}
+                    placeholder="+1 …"
+                  />
+                </div>
+                <div>
+                  <label className="label">City</label>
+                  <input
+                    className="field"
+                    value={form.city}
+                    onChange={(e) => update("city", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label">Country</label>
+                  <input
+                    className="field"
+                    value={form.country}
+                    onChange={(e) => update("country", e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="label">Address</label>
+                  <input
+                    className="field"
+                    value={form.address}
+                    onChange={(e) => update("address", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label">Reservation link (optional)</label>
+                  <input
+                    className="field"
+                    value={form.reservation_link ?? ""}
+                    onChange={(e) =>
+                      update("reservation_link", e.target.value)
+                    }
+                    placeholder="https://"
+                  />
+                </div>
+                <div>
+                  <label className="label">Online order link (optional)</label>
+                  <input
+                    className="field"
+                    value={form.order_link ?? ""}
+                    onChange={(e) => update("order_link", e.target.value)}
+                    placeholder="https://"
+                  />
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="card space-y-5">
-            <div>
-              <h2 className="text-lg font-medium mb-1">Socials</h2>
-              <p className="text-sm text-[oklch(0.45_0.01_250)]">
-                Optional. Paste the full URL from each profile and we'll show
-                links on your site.
-              </p>
+          <div className="card">
+            <div className="flex items-start gap-3 mb-5">
+              <IconBadge icon={<Share2 size={18} />} tint="rose" size="md" />
+              <div>
+                <h2 className="text-lg font-medium">Socials</h2>
+                <p className="text-sm text-[oklch(0.45_0.02_265)]">
+                  Optional. Paste the full URL from each profile and we'll
+                  show links on your site.
+                </p>
+              </div>
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
@@ -292,10 +335,11 @@ export function BusinessForm() {
           <div className="flex justify-end">
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-gradient px-6 py-3 text-base"
               disabled={submitting}
             >
-              {submitting ? "Saving…" : "Build my website →"}
+              {submitting ? "Saving…" : "Build my website"}
+              <ArrowRight size={18} />
             </button>
           </div>
         </form>

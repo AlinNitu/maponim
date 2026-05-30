@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { SiteContentSchema } from "@/lib/ai/schemas";
 import { Site } from "@/components/site/Site";
-import { PublishBar } from "./PublishBar";
-import { DomainSection, type ExistingDomain } from "./DomainSection";
+import { Nav } from "@/components/marketing/Nav";
+import { PreviewTopBar } from "./PreviewTopBar";
+import { DomainSummary, type DomainSummaryDomain } from "./DomainSummary";
+import { StatusPanel } from "./StatusPanel";
 import { getCurrentUserTier } from "@/lib/billing";
 
 export default async function PreviewPage({
@@ -37,7 +38,7 @@ export default async function PreviewPage({
     return (
       <div className="p-10 max-w-xl mx-auto">
         <h1 className="text-2xl font-serif mb-2">Content needs a refresh</h1>
-        <p className="text-[oklch(0.45_0.01_250)]">
+        <p className="text-[oklch(0.45_0.02_265)]">
           The generated content didn't match our current schema. Re-run
           generation from the wizard.
         </p>
@@ -55,28 +56,49 @@ export default async function PreviewPage({
       .limit(1),
   ]);
   const existingDomain = (domainsResult.data?.[0] ?? null) as
-    | ExistingDomain
+    | DomainSummaryDomain
     | null;
 
   return (
-    <div className="min-h-screen">
-      <PublishBar
+    <div className="min-h-screen bg-[var(--color-cream)]">
+      <Nav />
+      <PreviewTopBar
         siteId={site.id}
         slug={site.slug}
+        brandName={biz.name}
         status={site.status as "draft" | "published"}
       />
-      <DomainSection
-        siteId={site.id}
-        tier={tier}
-        domain={existingDomain}
-        purchasedHost={domain_purchased}
-      />
-      <Site content={parsed.data} tier={tier} />
-      <div className="border-t border-[var(--color-line)] bg-[oklch(0.96_0.005_240)] py-10 text-center">
-        <Link href={`/site/${slug}/edit`} className="btn btn-ghost">
-          Edit content
-        </Link>
-      </div>
+      <main className="py-8">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+          <div className="grid lg:grid-cols-[280px_1fr] gap-8">
+            <aside className="space-y-4 lg:sticky lg:top-32 self-start">
+              <DomainSummary
+                slug={site.slug}
+                tier={tier}
+                domain={existingDomain}
+                provisioning={domain_purchased}
+              />
+              <StatusPanel
+                siteId={site.id}
+                slug={site.slug}
+                status={site.status as "draft" | "published"}
+                content={parsed.data}
+                hasDomain={Boolean(
+                  existingDomain && existingDomain.status === "active",
+                )}
+                customDomain={
+                  existingDomain && existingDomain.status === "active"
+                    ? existingDomain.host
+                    : null
+                }
+              />
+            </aside>
+            <div className="rounded-3xl overflow-hidden border border-[var(--color-line)] bg-white shadow-[var(--shadow-card)]">
+              <Site content={parsed.data} tier={tier} />
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

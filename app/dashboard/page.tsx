@@ -1,7 +1,20 @@
 import Link from "next/link";
+import {
+  MapPin,
+  Plus,
+  Sparkles,
+  Rocket,
+  Store,
+  Eye,
+  Pencil,
+  ExternalLink,
+} from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Footer";
+import { PageShell } from "@/components/ui/PageShell";
+import { PillBadge } from "@/components/ui/PillBadge";
+import { IconBadge } from "@/components/ui/IconBadge";
 import { requireUser } from "@/lib/auth";
 import { getCurrentUserTier } from "@/lib/billing";
 import { ManageSubscriptionButton } from "./ManageSubscriptionButton";
@@ -27,94 +40,115 @@ export default async function DashboardPage({
   const businesses = businessesResult.data;
 
   return (
-    <>
+    <PageShell decorated>
       <Nav />
       <main className="py-10 min-h-[60vh]">
         <Container>
           {upgraded && (
-            <div className="card mb-6 border-[var(--color-sage)]/40 bg-[var(--color-sage)]/10">
-              <h2 className="text-lg font-medium">Welcome to Pro 🎉</h2>
-              <p className="text-sm text-[oklch(0.35_0.05_165)]">
+            <div className="card mb-6 !border-[var(--color-sage)]/40 bg-[var(--tint-mint)]">
+              <h2 className="text-lg font-medium">Welcome to Pro</h2>
+              <p className="text-sm text-[oklch(0.40_0.10_165)]">
                 Your subscription is active. The watermark is gone on all your
                 published sites. Refresh if you don't see it update right away.
               </p>
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-            <div>
-              <h1 className="text-3xl font-serif">Your places</h1>
-              <p className="text-sm text-[oklch(0.45_0.01_250)]">
-                Signed in as {user.email}
-                {" · "}
-                {tier === "pro" ? (
-                  <span className="text-[oklch(0.35_0.05_165)] font-medium">
-                    Pro plan
-                  </span>
-                ) : (
-                  <span>Free plan</span>
-                )}
-              </p>
+
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-8">
+            <div className="flex items-start gap-4">
+              <IconBadge icon={<MapPin size={20} />} tint="teal" size="lg" />
+              <div>
+                <h1 className="text-3xl sm:text-4xl font-serif">Your places</h1>
+                <p className="mt-1 text-sm text-[oklch(0.45_0.02_265)] flex items-center gap-2 flex-wrap">
+                  <span>Signed in as {user.email}</span>
+                  {tier === "pro" ? (
+                    <PillBadge tone="mint">Pro plan</PillBadge>
+                  ) : (
+                    <PillBadge tone="ink">Free plan</PillBadge>
+                  )}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               {tier === "free" ? (
-                <Link href="/pricing" className="btn btn-ghost">
+                <Link href="/pricing" className="btn btn-outline">
                   Upgrade to Pro
                 </Link>
               ) : (
                 <ManageSubscriptionButton />
               )}
-              <Link href="/create" className="btn btn-primary">
-                + Create new site
+              <Link href="/create" className="btn btn-gradient">
+                <Plus size={16} />
+                Create new site
               </Link>
             </div>
           </div>
 
           {(!businesses || businesses.length === 0) && (
-            <div className="card text-center py-12">
-              <h2 className="text-2xl font-serif mb-2">
-                No sites yet.
-              </h2>
-              <p className="text-[oklch(0.45_0.01_250)] mb-5">
+            <div className="card text-center py-16">
+              <IconBadge
+                icon={<Sparkles size={22} />}
+                tint="violet"
+                size="lg"
+                className="mx-auto mb-4"
+              />
+              <h2 className="text-2xl font-serif mb-2">No sites yet.</h2>
+              <p className="text-[oklch(0.45_0.02_265)] mb-6">
                 Build your first one in about 5 minutes.
               </p>
-              <Link href="/create" className="btn btn-primary">
+              <Link href="/create" className="btn btn-gradient">
+                <Plus size={16} />
                 Get started
               </Link>
             </div>
           )}
 
           {businesses && businesses.length > 0 && (
-            <ul className="grid sm:grid-cols-2 gap-4">
+            <ul className="grid sm:grid-cols-2 gap-5">
               {businesses.map((b) => {
                 const site = Array.isArray(b.sites) ? b.sites[0] : b.sites;
+                const status = site ? site.status : "setup";
                 return (
                   <li key={b.id} className="card">
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-lg font-medium">{b.name}</h3>
-                        <p className="text-sm text-[oklch(0.5_0.01_250)]">
-                          {[b.city, b.country].filter(Boolean).join(", ")}
-                        </p>
+                      <div className="flex items-start gap-3 min-w-0">
+                        <IconBadge
+                          icon={<Store size={20} />}
+                          tint="mint"
+                          size="lg"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-lg font-medium truncate">
+                            {b.name}
+                          </h3>
+                          <p className="text-sm text-[oklch(0.50_0.02_265)] truncate">
+                            {[b.city, b.country].filter(Boolean).join(", ") ||
+                              "—"}
+                          </p>
+                        </div>
                       </div>
-                      {site ? (
-                        <StatusPill status={site.status} />
-                      ) : (
-                        <StatusPill status="setup" />
-                      )}
+                      <StatusPill status={status} />
                     </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
+
+                    <div className="mt-5 pt-4 border-t border-[var(--color-line)] flex flex-wrap items-center gap-2">
                       {site ? (
                         <>
                           <Link
                             href={`/site/${b.slug}/preview`}
-                            className="btn btn-ghost"
+                            className="btn btn-outline"
                           >
+                            <Eye size={16} />
                             Preview
                           </Link>
                           <Link
                             href={`/site/${b.slug}/edit`}
-                            className="btn btn-ghost"
+                            className="btn"
+                            style={{
+                              background: "var(--tint-teal)",
+                              color: "var(--color-ember)",
+                            }}
                           >
+                            <Pencil size={16} />
                             Edit
                           </Link>
                           {site.status === "published" && (
@@ -123,14 +157,15 @@ export default async function DashboardPage({
                               className="btn btn-ghost"
                               target="_blank"
                             >
-                              Open live ↗
+                              <ExternalLink size={16} />
+                              Open live
                             </Link>
                           )}
                         </>
                       ) : (
                         <Link
                           href={`/create/building?business=${b.id}`}
-                          className="btn btn-primary"
+                          className="btn btn-gradient"
                         >
                           Build site →
                         </Link>
@@ -141,30 +176,69 @@ export default async function DashboardPage({
               })}
             </ul>
           )}
+
+          {/* Explainer */}
+          <div className="mt-12 card !p-8 grid sm:grid-cols-3 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-line)]">
+            {EXPLAINER.map((e) => (
+              <div key={e.title} className="pt-6 sm:pt-0 sm:px-6 first:sm:pl-0">
+                <div className="flex items-start gap-3">
+                  <IconBadge icon={e.icon} tint={e.tint} size="md" />
+                  <div>
+                    <div className="font-medium">{e.title}</div>
+                    <p className="mt-1 text-sm text-[oklch(0.45_0.02_265)]">
+                      {e.body}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </Container>
       </main>
       <Footer />
-    </>
+    </PageShell>
   );
 }
 
+const EXPLAINER = [
+  {
+    title: "Collect reviews",
+    body: "We pull your Google reviews automatically and securely.",
+    icon: <MapPin size={18} />,
+    tint: "teal" as const,
+  },
+  {
+    title: "AI understands",
+    body: "Our AI finds what guests love most and what makes your place special.",
+    icon: <Sparkles size={18} />,
+    tint: "violet" as const,
+  },
+  {
+    title: "Publish & grow",
+    body: "Get a beautiful one-page site that builds trust and brings more customers.",
+    icon: <Rocket size={18} />,
+    tint: "mint" as const,
+  },
+];
+
 function StatusPill({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    published: "bg-[var(--color-sage)]/20 text-[oklch(0.35_0.05_150)]",
-    draft: "bg-[oklch(0.93_0.04_80)] text-[oklch(0.4_0.06_60)]",
-    setup: "bg-[oklch(0.92_0.01_250)] text-[oklch(0.4_0.01_250)]",
-  };
-  const label =
-    status === "published"
-      ? "Live"
-      : status === "draft"
-      ? "Draft"
-      : "Setup in progress";
+  if (status === "published") {
+    return (
+      <PillBadge tone="mint" uppercase>
+        Live
+      </PillBadge>
+    );
+  }
+  if (status === "draft") {
+    return (
+      <PillBadge tone="peach" uppercase>
+        Draft
+      </PillBadge>
+    );
+  }
   return (
-    <span
-      className={`text-xs uppercase tracking-wide rounded-full px-2 py-0.5 ${map[status] ?? map.setup}`}
-    >
-      {label}
-    </span>
+    <PillBadge tone="ink" uppercase>
+      Setup
+    </PillBadge>
   );
 }

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
+import { Logo } from "@/components/ui/Logo";
 import { createClient } from "@/lib/supabase/server";
-import { SignOutButton } from "@/components/auth/SignOutButton";
+import { UserMenu } from "@/components/auth/UserMenu";
 
 export async function Nav() {
   const supabase = await createClient();
@@ -11,39 +12,21 @@ export async function Nav() {
   const signedIn = Boolean(user);
 
   return (
-    <header className="border-b border-[var(--color-line)]/60 bg-[var(--color-cream)]/80 backdrop-blur sticky top-0 z-30">
+    <header className="bg-[var(--color-cream)]/80 backdrop-blur sticky top-0 z-30">
       <Container className="flex h-16 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className="inline-block h-6 w-6 rounded-full"
-            style={{
-              background:
-                "conic-gradient(from 180deg, var(--color-ember), var(--color-sage), var(--color-ink))",
-            }}
-          />
-          <span className="font-serif text-xl tracking-tight">Maponim</span>
-        </Link>
-        <nav className="flex items-center gap-2 text-sm">
+        <Logo />
+        <nav className="flex items-center gap-1 text-sm">
           {signedIn ? (
             <>
-              <Link href="/dashboard" className="btn btn-ghost">
-                Dashboard
-              </Link>
-              <Link href="/pricing" className="btn btn-ghost">
-                Pricing
-              </Link>
-              <SignOutButton />
+              <NavLink href="/dashboard">Dashboard</NavLink>
+              <NavLink href="/pricing">Pricing</NavLink>
+              <UserMenu email={user!.email ?? ""} />
             </>
           ) : (
             <>
-              <Link href="/pricing" className="btn btn-ghost">
-                Pricing
-              </Link>
-              <Link href="/login" className="btn btn-ghost">
-                Sign in
-              </Link>
-              <Link href="/create" className="btn btn-primary">
+              <NavLink href="/pricing">Pricing</NavLink>
+              <NavLink href="/login">Sign in</NavLink>
+              <Link href="/create" className="btn btn-gradient ml-2">
                 Create your site
               </Link>
             </>
@@ -51,5 +34,22 @@ export async function Nav() {
         </nav>
       </Container>
     </header>
+  );
+}
+
+function NavLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="px-4 py-2 rounded-full text-[oklch(0.30_0.03_265)] hover:text-[var(--color-ink)] transition-colors"
+    >
+      {children}
+    </Link>
   );
 }

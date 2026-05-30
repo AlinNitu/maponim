@@ -34,7 +34,7 @@ export function LoginForm() {
         type="button"
         onClick={onGoogleSignIn}
         disabled={loading}
-        className="btn btn-primary w-full"
+        className="btn btn-outline w-full !py-3"
       >
         <GoogleIcon />
         {loading ? "Redirecting…" : "Continue with Google"}

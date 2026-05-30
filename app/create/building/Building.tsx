@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2, AlertCircle, ArrowLeft, Sparkles } from "lucide-react";
+import { IconBadge } from "@/components/ui/IconBadge";
 
 const MESSAGES = [
   "Reading customer reviews…",
@@ -23,7 +25,6 @@ export function Building({
   const [error, setError] = useState<string | null>(null);
   const [messageIndex, setMessageIndex] = useState(0);
 
-  // Trigger the build exactly once on mount (guarded against StrictMode double-mount).
   useEffect(() => {
     if (triggered.current) return;
     triggered.current = true;
@@ -45,7 +46,6 @@ export function Building({
     })();
   }, [businessId, router]);
 
-  // Rotate status messages every ~10s while the build runs.
   useEffect(() => {
     const interval = setInterval(() => {
       setMessageIndex((i) => Math.min(i + 1, MESSAGES.length - 1));
@@ -76,16 +76,23 @@ export function Building({
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-5">
         <div className="card max-w-md w-full">
+          <IconBadge
+            icon={<AlertCircle size={20} />}
+            tint="rose"
+            size="md"
+            className="mb-4"
+          />
           <h1 className="text-2xl font-serif mb-2">Something went wrong</h1>
-          <p className="text-[oklch(0.45_0.01_250)] mb-5">{error}</p>
+          <p className="text-sm text-[oklch(0.45_0.02_265)] mb-5">{error}</p>
           <div className="flex gap-3">
-            <button onClick={retry} className="btn btn-primary">
+            <button onClick={retry} className="btn btn-gradient">
               Try again
             </button>
             <button
               onClick={() => router.push("/dashboard")}
-              className="btn btn-ghost"
+              className="btn btn-outline"
             >
+              <ArrowLeft size={16} />
               Back to dashboard
             </button>
           </div>
@@ -96,29 +103,31 @@ export function Building({
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-5">
-      <div className="text-center max-w-lg">
-        <Spinner />
-        <h1 className="mt-6 text-2xl sm:text-3xl font-serif">
+      <div className="card max-w-lg w-full text-center !p-10">
+        <span
+          aria-hidden
+          className="inline-flex h-16 w-16 mx-auto items-center justify-center rounded-2xl"
+          style={{ background: "var(--gradient-brand)" }}
+        >
+          <Sparkles size={28} className="text-white" />
+        </span>
+        <h1 className="mt-5 text-2xl sm:text-3xl font-serif">
           Building your site for{" "}
-          <span className="text-[var(--color-ember)]">{brandName}</span>
+          <span
+            className="bg-clip-text text-transparent"
+            style={{ backgroundImage: "var(--gradient-brand)" }}
+          >
+            {brandName}
+          </span>
         </h1>
-        <p className="mt-4 text-[oklch(0.45_0.01_250)] min-h-[1.5em] transition-opacity">
+        <p className="mt-4 inline-flex items-center gap-2 text-sm text-[oklch(0.45_0.02_265)] min-h-[1.5em]">
+          <Loader2 size={16} className="animate-spin text-[var(--color-ember)]" />
           {MESSAGES[messageIndex]}
         </p>
-        <p className="mt-8 text-sm text-[oklch(0.5_0.01_250)]">
+        <p className="mt-8 text-xs text-[oklch(0.50_0.02_265)]">
           This takes about a minute. Don't refresh the page.
         </p>
       </div>
     </div>
-  );
-}
-
-function Spinner() {
-  return (
-    <div
-      className="mx-auto h-10 w-10 rounded-full border-2 border-[var(--color-line)] border-t-[var(--color-ink)] animate-spin"
-      role="status"
-      aria-label="Loading"
-    />
   );
 }

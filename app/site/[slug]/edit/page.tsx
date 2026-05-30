@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { SiteContentSchema } from "@/lib/ai/schemas";
+import { Nav } from "@/components/marketing/Nav";
 import { Editor } from "./Editor";
 
 export default async function EditPage({
@@ -30,7 +31,7 @@ export default async function EditPage({
     return (
       <div className="p-10 max-w-xl mx-auto">
         <h1 className="text-2xl font-serif mb-2">Content needs a refresh</h1>
-        <p className="text-[oklch(0.45_0.01_250)]">
+        <p className="text-[oklch(0.45_0.02_265)]">
           The stored content doesn't match the current schema. Regenerate from
           the wizard.
         </p>
@@ -38,5 +39,10 @@ export default async function EditPage({
     );
   }
 
-  return <Editor siteId={site.id} slug={site.slug} initial={parsed.data} />;
+  return (
+    <div className="min-h-screen bg-[var(--color-cream)]">
+      <Nav />
+      <Editor siteId={site.id} slug={site.slug} initial={parsed.data} />
+    </div>
+  );
 }

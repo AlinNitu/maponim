@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Settings } from "lucide-react";
 
 export function ManageSubscriptionButton() {
   const [loading, setLoading] = useState(false);
@@ -26,8 +27,9 @@ export function ManageSubscriptionButton() {
         type="button"
         onClick={onClick}
         disabled={loading}
-        className="btn btn-ghost"
+        className="btn btn-outline"
       >
+        <Settings size={16} className="text-[oklch(0.50_0.02_265)]" />
         {loading ? "Loading…" : "Manage subscription"}
       </button>
       {error && <p className="text-xs text-red-700 mt-1">{error}</p>}
