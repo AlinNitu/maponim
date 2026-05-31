@@ -19,6 +19,7 @@ import { requireUser } from "@/lib/auth";
 import { getCurrentUserTier, getTierConfig, isPaidTier } from "@/lib/billing";
 import { ManageSubscriptionButton } from "./ManageSubscriptionButton";
 import { RefreshSubscriptionButton } from "./RefreshSubscriptionButton";
+import { SiteCardMenu } from "./SiteCardMenu";
 
 export default async function DashboardPage({
   searchParams,
@@ -156,7 +157,10 @@ export default async function DashboardPage({
                           </p>
                         </div>
                       </div>
-                      <StatusPill status={status} />
+                      <div className="flex items-center gap-1 shrink-0">
+                        <StatusPill status={status} />
+                        <SiteCardMenu businessId={b.id} businessName={b.name} />
+                      </div>
                     </div>
 
                     <div className="mt-5 pt-4 border-t border-[var(--color-line)] flex flex-wrap items-center gap-2">
