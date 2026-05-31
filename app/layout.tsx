@@ -17,7 +17,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Maponim — Turn reviews into a website your customers love",
+  title: "Maponim · Turn reviews into a website your customers love",
   description:
     "Generate a high-converting one-page website for your restaurant, bar, or café from your Google reviews.",
 };
