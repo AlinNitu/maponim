@@ -132,7 +132,7 @@ async function reconcileCustomer(
     console.log(
       `[webhook] reconcile customer ${customerId} → tier=${chosenTier} sub=${chosen.id}`,
     );
-    await admin
+    const { error } = await admin
       .from("profiles")
       .update({
         tier: chosenTier,
@@ -142,11 +142,16 @@ async function reconcileCustomer(
         current_period_end: getPeriodEnd(chosen),
       })
       .eq("stripe_customer_id", customerId);
+    if (error) {
+      console.error(
+        `[webhook] reconcile UPDATE FAILED for customer ${customerId} → tier=${chosenTier}: ${error.message}`,
+      );
+    }
   } else {
     console.log(
       `[webhook] reconcile customer ${customerId} → no active subs, demoting to free`,
     );
-    await admin
+    const { error } = await admin
       .from("profiles")
       .update({
         tier: "free",
@@ -155,6 +160,11 @@ async function reconcileCustomer(
         current_period_end: null,
       })
       .eq("stripe_customer_id", customerId);
+    if (error) {
+      console.error(
+        `[webhook] reconcile DEMOTE FAILED for customer ${customerId}: ${error.message}`,
+      );
+    }
   }
 }
 

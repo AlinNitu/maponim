@@ -61,7 +61,7 @@ export async function POST() {
   }
 
   if (chosen) {
-    await admin
+    const { error } = await admin
       .from("profiles")
       .update({
         tier: chosenTier,
@@ -70,6 +70,11 @@ export async function POST() {
         subscription_status: chosen.status,
       })
       .eq("id", user.id);
+    if (error) {
+      return new NextResponse(`Profile update failed: ${error.message}`, {
+        status: 500,
+      });
+    }
     return NextResponse.json({
       tier: chosenTier,
       subscription_id: chosen.id,
@@ -77,7 +82,7 @@ export async function POST() {
     });
   }
 
-  await admin
+  const { error } = await admin
     .from("profiles")
     .update({
       tier: "free",
@@ -85,6 +90,11 @@ export async function POST() {
       subscription_status: "canceled",
     })
     .eq("id", user.id);
+  if (error) {
+    return new NextResponse(`Profile update failed: ${error.message}`, {
+      status: 500,
+    });
+  }
   return NextResponse.json({
     tier: "free",
     considered: 0,
