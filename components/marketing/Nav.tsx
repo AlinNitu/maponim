@@ -3,6 +3,7 @@ import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/ui/Logo";
 import { createClient } from "@/lib/supabase/server";
 import { UserMenu } from "@/components/auth/UserMenu";
+import { MobileNavMenu } from "./MobileNavMenu";
 
 export async function Nav() {
   const supabase = await createClient();
@@ -10,18 +11,21 @@ export async function Nav() {
     data: { user },
   } = await supabase.auth.getUser();
   const signedIn = Boolean(user);
+  const email = user?.email ?? "";
 
   return (
     <header className="bg-[var(--color-cream)]/80 backdrop-blur sticky top-0 z-30">
       <Container className="flex h-16 items-center justify-between">
         <Logo />
-        <nav className="flex items-center gap-1 text-sm">
+
+        {/* Desktop nav (md and up) */}
+        <nav className="hidden md:flex items-center gap-1 text-sm">
           {signedIn ? (
             <>
               <NavLink href="/dashboard">Dashboard</NavLink>
               <NavLink href="/pricing">Pricing</NavLink>
               <NavLink href="/#faq">FAQ</NavLink>
-              <UserMenu email={user!.email ?? ""} />
+              <UserMenu email={email} />
             </>
           ) : (
             <>
@@ -34,6 +38,9 @@ export async function Nav() {
             </>
           )}
         </nav>
+
+        {/* Mobile menu (below md) */}
+        <MobileNavMenu signedIn={signedIn} email={email} />
       </Container>
     </header>
   );
