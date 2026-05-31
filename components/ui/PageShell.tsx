@@ -34,8 +34,8 @@ export function PageShell({
             size={420}
             className="bottom-0 right-[10%] opacity-60"
           />
-          <DotGrid className="absolute top-[18%] left-4 opacity-60" />
-          <DotGrid className="absolute bottom-[8%] right-[6%] opacity-40" />
+          <DotGrid className="hidden md:block absolute top-[18%] left-4 opacity-60" />
+          <DotGrid className="hidden md:block absolute bottom-[8%] right-[6%] opacity-40" />
         </>
       )}
       <div className="relative">{children}</div>
