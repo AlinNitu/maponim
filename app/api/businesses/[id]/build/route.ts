@@ -12,6 +12,7 @@ import { ANTHROPIC_MODEL } from "@/lib/anthropic";
 import { getCurrentUserTier } from "@/lib/billing";
 import { checkBuildLimit, rateLimitMessage } from "@/lib/ratelimit";
 import { getStrings, type Language } from "@/lib/i18n";
+import type { Theme } from "@/lib/themes";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -59,7 +60,7 @@ export async function POST(
   const { data: biz } = await supabase
     .from("businesses")
     .select(
-      "id, user_id, name, slug, google_place_id, category, city, country, phone, address, website, social, language",
+      "id, user_id, name, slug, google_place_id, category, city, country, phone, address, website, social, language, theme",
     )
     .eq("id", id)
     .single();
@@ -68,6 +69,7 @@ export async function POST(
   }
 
   const language = ((biz.language as string | null) ?? "en") as Language;
+  const theme = ((biz.theme as string | null) ?? "teal") as Theme;
   const t = getStrings(language);
 
   const { data: reviews } = await supabase
@@ -214,6 +216,7 @@ export async function POST(
     const finalContent: SiteContent = {
       ...content,
       language,
+      theme,
       hero: {
         ...content.hero,
         image: photos.hero,

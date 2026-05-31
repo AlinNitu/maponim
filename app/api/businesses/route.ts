@@ -55,6 +55,9 @@ const BodySchema = z.object({
   rating: z.number().optional(),
   user_rating_count: z.number().int().optional(),
   language: z.enum(["en", "es"]).default("en"),
+  theme: z
+    .enum(["teal", "blue", "purple", "pink", "red", "orange", "amber"])
+    .default("teal"),
   importedReviews: z.array(z.string()).default([]),
 });
 
@@ -137,6 +140,7 @@ export async function POST(request: Request) {
         social,
         cta_preference: body.cta_preference ?? null,
         language: body.language,
+        theme: body.theme,
       })
       .select("id")
       .single();

@@ -44,7 +44,7 @@ export function Cta({
   return (
     <a
       href={cta.href}
-      className={variant === "primary" ? "btn btn-primary" : "btn btn-ghost"}
+      className={variant === "primary" ? "btn btn-site-cta" : "btn btn-ghost"}
       {...(external
         ? { target: "_blank", rel: "noopener noreferrer" }
         : {})}

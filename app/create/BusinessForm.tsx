@@ -10,6 +10,7 @@ import {
   Share2,
   ArrowRight,
   Languages,
+  Palette,
 } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
 import {
@@ -18,6 +19,7 @@ import {
   LANGUAGE_LABELS,
   type Language,
 } from "@/lib/i18n";
+import { SUPPORTED_THEMES, THEMES, type Theme } from "@/lib/themes";
 import type { PlaceDetails } from "@/lib/places/types";
 
 interface FormState {
@@ -38,6 +40,7 @@ interface FormState {
   rating?: number;
   user_rating_count?: number;
   language: Language;
+  theme: Theme;
 }
 
 const EMPTY: FormState = {
@@ -49,6 +52,7 @@ const EMPTY: FormState = {
   address: "",
   website: "",
   language: "en",
+  theme: "teal",
 };
 
 export function BusinessForm() {
@@ -332,6 +336,56 @@ export function BusinessForm() {
                         ? "English copy across the whole site"
                         : "Spanish (castellano neutral) across the whole site"}
                     </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="flex items-start gap-3 mb-5">
+              <IconBadge icon={<Palette size={18} />} tint="violet" size="md" />
+              <div>
+                <h2 className="text-lg font-medium">Color theme</h2>
+                <p className="text-sm text-[oklch(0.45_0.02_265)]">
+                  The accent color across your site (section labels, primary
+                  button, link decorations). You can't change this later
+                  without rebuilding.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {SUPPORTED_THEMES.map((key) => {
+                const def = THEMES[key];
+                const active = form.theme === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => update("theme", key)}
+                    aria-pressed={active}
+                    title={def.label}
+                    className={
+                      active
+                        ? "flex flex-col items-center gap-1.5 rounded-2xl border-2 border-[var(--color-ink)] bg-white px-3 py-2.5 transition"
+                        : "flex flex-col items-center gap-1.5 rounded-2xl border border-[var(--color-line)] bg-white px-3 py-2.5 hover:border-[oklch(0.85_0.02_270)] transition"
+                    }
+                  >
+                    <span
+                      aria-hidden
+                      className="relative inline-block h-9 w-9 rounded-full"
+                      style={{ background: def.accent }}
+                    >
+                      {active && (
+                        <span
+                          className="absolute inset-0 inline-flex items-center justify-center"
+                          style={{ color: def.onAccent }}
+                        >
+                          <Check size={16} strokeWidth={3} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-xs font-medium">{def.label}</span>
                   </button>
                 );
               })}

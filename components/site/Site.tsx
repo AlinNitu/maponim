@@ -1,6 +1,7 @@
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getTierConfig, type Tier } from "@/lib/billing";
 import { getStrings, type Language } from "@/lib/i18n";
+import { getTheme, type Theme } from "@/lib/themes";
 import { Hero } from "./sections/Hero";
 import { WhyLove } from "./sections/WhyLove";
 import { Signature } from "./sections/Signature";
@@ -23,8 +24,20 @@ export function Site({
 }) {
   const language = (content.language ?? "en") as Language;
   const t = getStrings(language);
+  const theme = getTheme((content.theme ?? "teal") as Theme);
+  // Override the customer-site accent + CTA fill via CSS vars. Maponim's
+  // own app shell is unaffected because these vars only apply to this
+  // subtree.
+  const themeStyle = {
+    "--color-ember": theme.accent,
+    "--site-cta-bg": theme.accent,
+    "--site-cta-fg": theme.onAccent,
+  } as React.CSSProperties;
   return (
-    <div className="bg-[var(--color-cream)] text-[var(--color-ink)]">
+    <div
+      className="bg-[var(--color-cream)] text-[var(--color-ink)]"
+      style={themeStyle}
+    >
       <Hero
         brand={content.brand}
         hero={content.hero}

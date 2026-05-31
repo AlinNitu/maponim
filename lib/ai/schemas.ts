@@ -135,6 +135,11 @@ export const SiteContentSchema = z.object({
   // copy. Optional + defaulted to "en" so legacy sites built before this
   // field existed still parse and render in English.
   language: z.enum(["en", "es"]).default("en"),
+  // Color theme for the customer site (section accents + primary CTA fill).
+  // Defaults to "teal" — the original accent — so legacy sites still render.
+  theme: z
+    .enum(["teal", "blue", "purple", "pink", "red", "orange", "amber"])
+    .default("teal"),
   brand: z.object({
     name: z.string(),
     tagline: z.string().optional(),
