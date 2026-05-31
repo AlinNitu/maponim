@@ -1,10 +1,71 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type Tier = "free" | "pro";
+export type Tier = "free" | "pro" | "agency";
+
+// Per-tier configuration is the single source of truth for what each plan
+// includes. Read from this everywhere instead of branching on `tier === "pro"`
+// so adding a new tier (or tuning the numbers) is a one-file change.
+export interface TierConfig {
+  /** Max number of business sites the user can have at once. */
+  sites: number;
+  /** Max builds (`/api/businesses/[id]/build`) per rolling hour. */
+  buildsPerHour: number;
+  /** Max builds per rolling day. */
+  buildsPerDay: number;
+  /** Max Google Places resolves per rolling hour. */
+  resolvesPerHour: number;
+  /** Max custom domains the user can have active at once. */
+  domains: number;
+  /** True if the Maponim watermark should be rendered on the published site. */
+  watermark: boolean;
+  /** Display name for UI surfaces. */
+  label: string;
+}
+
+const CONFIG: Record<Tier, TierConfig> = {
+  free: {
+    sites: 1,
+    buildsPerHour: 3,
+    buildsPerDay: 5,
+    resolvesPerHour: 20,
+    domains: 0,
+    watermark: true,
+    label: "Free",
+  },
+  pro: {
+    sites: 10,
+    buildsPerHour: 10,
+    buildsPerDay: 30,
+    resolvesPerHour: 60,
+    domains: 1,
+    watermark: false,
+    label: "Pro",
+  },
+  agency: {
+    sites: 50,
+    buildsPerHour: 30,
+    buildsPerDay: 100,
+    resolvesPerHour: 200,
+    domains: 5,
+    watermark: false,
+    label: "Agency",
+  },
+};
+
+export function getTierConfig(tier: Tier): TierConfig {
+  return CONFIG[tier];
+}
+
+/** True if the tier is any paid plan (pro or agency). */
+export function isPaidTier(tier: Tier): boolean {
+  return tier !== "free";
+}
 
 function normalize(value: unknown): Tier {
-  return value === "pro" ? "pro" : "free";
+  if (value === "agency") return "agency";
+  if (value === "pro") return "pro";
+  return "free";
 }
 
 // Look up the tier of the business owner. Uses the admin client because the

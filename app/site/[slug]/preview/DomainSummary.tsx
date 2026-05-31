@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Globe, Lock, Loader2, ArrowRight } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { PillBadge } from "@/components/ui/PillBadge";
-import type { Tier } from "@/lib/billing";
+import { getTierConfig, type Tier } from "@/lib/billing";
 
 export interface DomainSummaryDomain {
   host: string;
@@ -21,8 +21,8 @@ export function DomainSummary({
   /** Set when user just came back from Stripe and webhook may not have fired. */
   provisioning?: string;
 }) {
-  // Free tier: locked
-  if (tier !== "pro") {
+  // No domain entitlement on this tier: locked
+  if (getTierConfig(tier).domains === 0) {
     return (
       <div className="card">
         <div className="flex items-start gap-3 mb-3">

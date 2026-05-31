@@ -7,7 +7,15 @@ export const runtime = "nodejs";
 
 const BodySchema = z.object({
   plan: z.enum(["monthly", "yearly"]),
+  tier: z.enum(["pro", "agency"]).default("pro"),
 });
+
+function priceFor(tier: "pro" | "agency", plan: "monthly" | "yearly"): string {
+  if (tier === "agency") {
+    return plan === "monthly" ? PRICES.agencyMonthly() : PRICES.agencyYearly();
+  }
+  return plan === "monthly" ? PRICES.proMonthly() : PRICES.proYearly();
+}
 
 export async function POST(request: Request) {
   const { supabase, user } = await requireUser();
@@ -37,8 +45,7 @@ export async function POST(request: Request) {
       .eq("id", user.id);
   }
 
-  const priceId =
-    parsed.data.plan === "monthly" ? PRICES.monthly() : PRICES.yearly();
+  const priceId = priceFor(parsed.data.tier, parsed.data.plan);
 
   const origin =
     process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;

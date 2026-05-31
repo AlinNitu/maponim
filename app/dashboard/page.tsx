@@ -16,7 +16,7 @@ import { PageShell } from "@/components/ui/PageShell";
 import { PillBadge } from "@/components/ui/PillBadge";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { requireUser } from "@/lib/auth";
-import { getCurrentUserTier } from "@/lib/billing";
+import { getCurrentUserTier, getTierConfig, isPaidTier } from "@/lib/billing";
 import { ManageSubscriptionButton } from "./ManageSubscriptionButton";
 
 export default async function DashboardPage({
@@ -61,21 +61,19 @@ export default async function DashboardPage({
                 <h1 className="text-3xl sm:text-4xl font-serif">Your places</h1>
                 <p className="mt-1 text-sm text-[oklch(0.45_0.02_265)] flex items-center gap-2 flex-wrap">
                   <span>Signed in as {user.email}</span>
-                  {tier === "pro" ? (
-                    <PillBadge tone="mint">Pro plan</PillBadge>
-                  ) : (
-                    <PillBadge tone="ink">Free plan</PillBadge>
-                  )}
+                  <PillBadge tone={isPaidTier(tier) ? "mint" : "ink"}>
+                    {getTierConfig(tier).label} plan
+                  </PillBadge>
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {tier === "free" ? (
-                <Link href="/pricing" className="btn btn-outline">
-                  Upgrade to Pro
-                </Link>
-              ) : (
+              {isPaidTier(tier) ? (
                 <ManageSubscriptionButton />
+              ) : (
+                <Link href="/pricing" className="btn btn-outline">
+                  Upgrade
+                </Link>
               )}
               <Link href="/create" className="btn btn-gradient">
                 <Plus size={16} />

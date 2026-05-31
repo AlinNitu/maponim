@@ -1,16 +1,25 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { stripe, isStripeTestMode } from "@/lib/stripe";
+import { stripe, isStripeTestMode, tierForPriceId } from "@/lib/stripe";
+import type { Tier } from "@/lib/billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertEnv } from "@/lib/utils";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-// Stripe-status → our tier mapping. Anything other than active/trialing demotes
-// the user to free (canceled, unpaid, past_due, incomplete, etc).
-function tierFromStatus(status: Stripe.Subscription.Status): "free" | "pro" {
-  return status === "active" || status === "trialing" ? "pro" : "free";
+// Map a subscription to one of our tiers. Anything other than active/trialing
+// demotes the user to free (canceled, unpaid, past_due, incomplete, etc).
+// For active subscriptions, we look at the price ID on the first item to
+// distinguish Pro from Agency. Unknown price IDs default to Pro for
+// backwards-compat with legacy subscriptions created before this code shipped.
+function tierFromSubscription(subscription: Stripe.Subscription): Tier {
+  if (subscription.status !== "active" && subscription.status !== "trialing") {
+    return "free";
+  }
+  const priceId = subscription.items?.data?.[0]?.price?.id;
+  if (!priceId) return "pro";
+  return tierForPriceId(priceId) ?? "pro";
 }
 
 export async function POST(request: Request) {
@@ -110,7 +119,7 @@ async function upsertSubscriptionToProfile(
   await admin
     .from("profiles")
     .update({
-      tier: tierFromStatus(subscription.status),
+      tier: tierFromSubscription(subscription),
       stripe_customer_id: customerId,
       stripe_subscription_id: subscription.id,
       subscription_status: subscription.status,

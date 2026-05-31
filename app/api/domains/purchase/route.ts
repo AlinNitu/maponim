@@ -8,7 +8,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
-import { getCurrentUserTier } from "@/lib/billing";
+import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
 import {
   isValidKeyword,
   normalizeKeyword,
@@ -34,10 +34,10 @@ export async function POST(request: Request) {
     return new NextResponse(parsed.error.message, { status: 400 });
   }
 
-  // 1) Pro gate.
+  // 1) Plan gate — tier must include at least one domain.
   const tier = await getCurrentUserTier(supabase, user.id);
-  if (tier !== "pro") {
-    return new NextResponse("Pro plan required to purchase a domain", {
+  if (getTierConfig(tier).domains === 0) {
+    return new NextResponse("A paid plan is required to purchase a domain", {
       status: 403,
     });
   }

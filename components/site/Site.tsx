@@ -1,5 +1,5 @@
 import type { SiteContent } from "@/lib/ai/schemas";
-import type { Tier } from "@/lib/billing";
+import { getTierConfig, type Tier } from "@/lib/billing";
 import { Hero } from "./sections/Hero";
 import { WhyLove } from "./sections/WhyLove";
 import { Signature } from "./sections/Signature";
@@ -59,7 +59,7 @@ export function Site({
           </div>
         )}
       </footer>
-      {tier === "free" && <Watermark />}
+      {getTierConfig(tier).watermark && <Watermark />}
     </div>
   );
 }

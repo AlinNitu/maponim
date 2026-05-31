@@ -17,7 +17,7 @@ import { PillBadge } from "@/components/ui/PillBadge";
 import { Container } from "@/components/ui/Container";
 import { PageShell } from "@/components/ui/PageShell";
 import type { DomainPriceQuote } from "@/lib/domains";
-import type { Tier } from "@/lib/billing";
+import { getTierConfig, type Tier } from "@/lib/billing";
 import { SearchStep } from "./SearchStep";
 import { ContactStep, type ContactInfo } from "./ContactStep";
 
@@ -64,7 +64,7 @@ export function DomainView(props: DomainViewProps) {
               </p>
             </div>
 
-            {tier !== "pro" ? (
+            {getTierConfig(tier).domains === 0 ? (
               <LockedView />
             ) : domain && domain.status === "active" ? (
               <ManagementView domain={domain} />
