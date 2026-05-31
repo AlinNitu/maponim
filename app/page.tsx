@@ -7,6 +7,8 @@ import {
   MapPin,
   Rocket,
   ShieldCheck,
+  HelpCircle,
+  ChevronDown,
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Nav } from "@/components/marketing/Nav";
@@ -142,11 +144,90 @@ export default async function LandingPage() {
             </div>
           </Container>
         </section>
+
+        {/* FAQ */}
+        <section id="faq" className="pb-24 scroll-mt-20">
+          <Container>
+            <div className="max-w-2xl mx-auto mb-10 text-center">
+              <div className="flex justify-center">
+                <PillBadge
+                  tone="outline"
+                  icon={<HelpCircle size={14} />}
+                  uppercase
+                >
+                  FAQ
+                </PillBadge>
+              </div>
+              <h2 className="mt-4 text-3xl sm:text-4xl font-serif">
+                Frequently asked questions
+              </h2>
+              <p className="mt-3 text-[oklch(0.45_0.02_265)]">
+                Quick answers to what people usually ask before signing up.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {FAQS.map((faq, i) => (
+                <details
+                  key={i}
+                  className="card group !p-5 transition-colors open:bg-[oklch(0.98_0.012_280)] self-start"
+                >
+                  <summary className="cursor-pointer list-none flex items-center justify-between gap-4">
+                    <span className="font-medium text-[var(--color-ink)]">
+                      {faq.q}
+                    </span>
+                    <ChevronDown
+                      size={20}
+                      className="text-[var(--color-ember)] shrink-0 transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <p className="mt-3 text-sm text-[oklch(0.40_0.02_265)] leading-relaxed">
+                    {faq.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </Container>
+        </section>
       </main>
       <Footer />
     </PageShell>
   );
 }
+
+const FAQS = [
+  {
+    q: "What does Maponim actually do?",
+    a: "We turn your Google reviews into a one-page website for your restaurant, bar, or café. Paste your Google Maps link, we'll build it in about a minute, no design or code needed.",
+  },
+  {
+    q: "How long does it take to create a site?",
+    a: "About one to two minutes from pasting your Maps link to seeing the finished site. Most of the time is the AI reading your reviews and writing copy. You can edit anything afterwards.",
+  },
+  {
+    q: "Where does the content come from?",
+    a: "Our AI reads your Google reviews and your business profile (name, hours, address, photos). Every claim on the page is grounded in your actual reviews — we don't invent details.",
+  },
+  {
+    q: "What's the difference between Free, Pro, and Agency?",
+    a: "Free gets you one site with a Maponim watermark. Pro removes the watermark, supports up to 10 sites, and lets you connect one custom domain. Agency is for freelancers and resellers shipping many sites — up to 50 sites and 5 custom domains.",
+  },
+  {
+    q: "Can I use my own .com domain?",
+    a: "Yes, on Pro and Agency. We register the domain through our partner and set up DNS and HTTPS for you automatically. Pricing starts around $15 per year plus a small handling fee.",
+  },
+  {
+    q: "What languages do you support?",
+    a: "English and Spanish today. We default to Spanish for businesses in Spanish-speaking countries; you can override the choice before building.",
+  },
+  {
+    q: "Can I sell the sites I create?",
+    a: "Yes. Many of our users build sites for local businesses as a side hustle. The Agency plan is built for this: 50 sites and 5 custom domains at one price.",
+  },
+  {
+    q: "Are domain purchases refundable?",
+    a: "No. Domains are registered with the registrar on your behalf and the cost is non-recoverable. Your Maponim subscription you can cancel anytime, and you'll keep access until the end of your billing period.",
+  },
+];
 
 const STEPS = [
   {

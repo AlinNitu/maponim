@@ -20,11 +20,13 @@ export async function Nav() {
             <>
               <NavLink href="/dashboard">Dashboard</NavLink>
               <NavLink href="/pricing">Pricing</NavLink>
+              <NavLink href="/#faq">FAQ</NavLink>
               <UserMenu email={user!.email ?? ""} />
             </>
           ) : (
             <>
               <NavLink href="/pricing">Pricing</NavLink>
+              <NavLink href="/#faq">FAQ</NavLink>
               <NavLink href="/login">Sign in</NavLink>
               <Link href="/create" className="btn btn-gradient ml-2">
                 Create your site
