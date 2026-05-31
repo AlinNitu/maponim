@@ -1,9 +1,17 @@
 import { Section } from "../Section";
 import type { SiteContent } from "@/lib/ai/schemas";
+import { getStrings, type Language } from "@/lib/i18n";
 
-export function FAQ({ items }: { items: SiteContent["faq"] }) {
+export function FAQ({
+  items,
+  language,
+}: {
+  items: SiteContent["faq"];
+  language?: Language;
+}) {
+  const t = getStrings(language).sections.faq;
   return (
-    <Section eyebrow="Good to know" title="Frequently asked">
+    <Section eyebrow={t.eyebrow} title={t.title}>
       <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
         {items.map((item, i) => (
           <li key={i} className="py-5">

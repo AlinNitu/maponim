@@ -1,13 +1,17 @@
 import { Section } from "../Section";
 import type { SiteContent } from "@/lib/ai/schemas";
+import { getStrings, type Language } from "@/lib/i18n";
 
 export function Atmosphere({
   section,
+  language,
 }: {
   section: SiteContent["atmosphere"];
+  language?: Language;
 }) {
+  const t = getStrings(language).sections.atmosphere;
   return (
-    <Section eyebrow="The room" title="Atmosphere">
+    <Section eyebrow={t.eyebrow} title={t.title}>
       <div className="flex flex-wrap gap-2 mb-5">
         {section.labels.map((l) => (
           <span

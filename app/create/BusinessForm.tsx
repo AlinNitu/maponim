@@ -9,8 +9,15 @@ import {
   Store,
   Share2,
   ArrowRight,
+  Languages,
 } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
+import {
+  smartDefaultLanguage,
+  SUPPORTED_LANGUAGES,
+  LANGUAGE_LABELS,
+  type Language,
+} from "@/lib/i18n";
 import type { PlaceDetails } from "@/lib/places/types";
 
 interface FormState {
@@ -30,6 +37,7 @@ interface FormState {
   tiktok?: string;
   rating?: number;
   user_rating_count?: number;
+  language: Language;
 }
 
 const EMPTY: FormState = {
@@ -40,6 +48,7 @@ const EMPTY: FormState = {
   phone: "",
   address: "",
   website: "",
+  language: "en",
 };
 
 export function BusinessForm() {
@@ -74,12 +83,13 @@ export function BusinessForm() {
       });
       if (!res.ok) throw new Error(await res.text());
       const place = (await res.json()) as PlaceDetails;
+      const country = place.addressComponents?.country ?? "";
       setForm({
         ...EMPTY,
         name: place.name,
         category: place.primaryType ?? "",
         city: place.addressComponents?.city ?? "",
-        country: place.addressComponents?.country ?? "",
+        country,
         phone: place.internationalPhoneNumber ?? "",
         address: place.formattedAddress,
         website: place.websiteUri ?? "",
@@ -87,6 +97,7 @@ export function BusinessForm() {
         google_maps_uri: place.googleMapsUri,
         rating: place.rating,
         user_rating_count: place.userRatingCount,
+        language: smartDefaultLanguage(country),
       });
       setImportedReviews(
         (place.reviews ?? []).map((r) => r.text).filter(Boolean),
@@ -276,6 +287,54 @@ export function BusinessForm() {
                   />
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="flex items-start gap-3 mb-5">
+              <IconBadge icon={<Languages size={18} />} tint="teal" size="md" />
+              <div>
+                <h2 className="text-lg font-medium">Website language</h2>
+                <p className="text-sm text-[oklch(0.45_0.02_265)]">
+                  The language we'll write your site in. You can't change this
+                  later without rebuilding.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {SUPPORTED_LANGUAGES.map((lang) => {
+                const active = form.language === lang;
+                return (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => update("language", lang)}
+                    className={
+                      active
+                        ? "rounded-2xl border-2 border-[var(--color-ember)] bg-[var(--tint-teal)] p-4 text-left transition"
+                        : "rounded-2xl border border-[var(--color-line)] bg-white p-4 text-left hover:border-[oklch(0.85_0.02_270)] transition"
+                    }
+                    aria-pressed={active}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">
+                        {LANGUAGE_LABELS[lang]}
+                      </span>
+                      {active && (
+                        <Check
+                          size={16}
+                          className="text-[var(--color-ember)]"
+                        />
+                      )}
+                    </div>
+                    <p className="text-xs text-[oklch(0.50_0.02_265)] mt-1">
+                      {lang === "en"
+                        ? "English copy across the whole site"
+                        : "Spanish (castellano neutral) across the whole site"}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

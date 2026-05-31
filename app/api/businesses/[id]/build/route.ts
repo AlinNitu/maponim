@@ -11,6 +11,7 @@ import { fetchAndStorePhotos, type StoredPhotoSet } from "@/lib/places/photos";
 import { ANTHROPIC_MODEL } from "@/lib/anthropic";
 import { getCurrentUserTier } from "@/lib/billing";
 import { checkBuildLimit, rateLimitMessage } from "@/lib/ratelimit";
+import { getStrings, type Language } from "@/lib/i18n";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -58,13 +59,16 @@ export async function POST(
   const { data: biz } = await supabase
     .from("businesses")
     .select(
-      "id, user_id, name, slug, google_place_id, category, city, country, phone, address, website, social",
+      "id, user_id, name, slug, google_place_id, category, city, country, phone, address, website, social, language",
     )
     .eq("id", id)
     .single();
   if (!biz || biz.user_id !== user.id) {
     return new NextResponse("Not found", { status: 404 });
   }
+
+  const language = ((biz.language as string | null) ?? "en") as Language;
+  const t = getStrings(language);
 
   const { data: reviews } = await supabase
     .from("reviews")
@@ -94,6 +98,7 @@ export async function POST(
         rating: r.rating ?? undefined,
         author: r.author ?? undefined,
       })),
+      language,
     });
 
     const { error: analysisInsertError } = await supabase
@@ -132,6 +137,7 @@ export async function POST(
       },
       analysis,
       review_excerpts: excerpts,
+      language,
     });
 
     const photosPromise: Promise<StoredPhotoSet> = biz.google_place_id
@@ -174,11 +180,11 @@ export async function POST(
       (biz.phone ? `tel:${biz.phone.replace(/\s+/g, "")}` : undefined) ||
       undefined;
     const primaryCta = reserveHref
-      ? { label: "Reserve a table", href: reserveHref, kind: "reserve" as const }
+      ? { label: t.ctas.reserveATable, href: reserveHref, kind: "reserve" as const }
       : undefined;
 
     const orderCta = social.order
-      ? { label: "Order online", href: social.order, kind: "order" as const }
+      ? { label: t.ctas.orderOnline, href: social.order, kind: "order" as const }
       : undefined;
 
     const directionsHref = buildDirectionsHref({
@@ -188,7 +194,7 @@ export async function POST(
     });
     const secondaryCta = directionsHref
       ? {
-          label: "Get directions",
+          label: t.ctas.getDirections,
           href: directionsHref,
           kind: "directions" as const,
         }
@@ -207,6 +213,7 @@ export async function POST(
 
     const finalContent: SiteContent = {
       ...content,
+      language,
       hero: {
         ...content.hero,
         image: photos.hero,

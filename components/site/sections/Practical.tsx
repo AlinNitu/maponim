@@ -1,40 +1,47 @@
 import { Section } from "../Section";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { SocialIcons } from "../SocialIcons";
+import { getStrings, type Language } from "@/lib/i18n";
 
 export function Practical({
   info,
   socials,
+  language,
 }: {
   info: SiteContent["practical"];
   socials?: SiteContent["socials"];
+  language?: Language;
 }) {
+  const t = getStrings(language);
+  const sectionT = t.sections.practical;
+  const p = t.practical;
+
   const items: Array<{ label: string; value: string; href?: string }> = [];
   if (info.address) {
     items.push({
-      label: "Address",
+      label: p.address,
       value: info.address,
       href: info.map_link,
     });
   }
   if (info.phone) {
     items.push({
-      label: "Phone",
+      label: p.phone,
       value: info.phone,
       href: `tel:${info.phone.replace(/\s+/g, "")}`,
     });
   }
-  if (info.hours) items.push({ label: "Hours", value: info.hours });
+  if (info.hours) items.push({ label: p.hours, value: info.hours });
   if (info.reservation_link)
     items.push({
-      label: "Reservations",
-      value: "Book a table",
+      label: p.reservations,
+      value: p.bookATable,
       href: info.reservation_link,
     });
   if (info.order_link)
     items.push({
-      label: "Order online",
-      value: "Order now",
+      label: p.orderOnline,
+      value: p.orderNow,
       href: info.order_link,
     });
 
@@ -48,8 +55,8 @@ export function Practical({
 
   return (
     <Section
-      eyebrow="Plan your visit"
-      title="Practical info"
+      eyebrow={sectionT.eyebrow}
+      title={sectionT.title}
       className="bg-[var(--color-ink)] text-[var(--color-cream)]"
     >
       {items.length > 0 && (
@@ -80,7 +87,7 @@ export function Practical({
           className={items.length > 0 ? "mt-8 flex items-center gap-4" : "flex items-center gap-4"}
         >
           <span className="text-xs uppercase tracking-wide opacity-70">
-            Follow us
+            {p.followUs}
           </span>
           <SocialIcons
             socials={socials}
@@ -98,7 +105,7 @@ export function Practical({
           }
         >
           <iframe
-            title="Map"
+            title={p.mapAlt}
             src={`https://www.google.com/maps/embed/v1/place?key=${embedKey}&q=place_id:${info.place_id}`}
             width="100%"
             height="100%"

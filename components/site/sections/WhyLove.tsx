@@ -1,9 +1,17 @@
 import { Section } from "../Section";
 import type { SiteContent } from "@/lib/ai/schemas";
+import { getStrings, type Language } from "@/lib/i18n";
 
-export function WhyLove({ items }: { items: SiteContent["why_love"] }) {
+export function WhyLove({
+  items,
+  language,
+}: {
+  items: SiteContent["why_love"];
+  language?: Language;
+}) {
+  const t = getStrings(language).sections.whyLove;
   return (
-    <Section eyebrow="What guests say" title="Why people love us">
+    <Section eyebrow={t.eyebrow} title={t.title}>
       <ul className="grid sm:grid-cols-2 gap-5">
         {items.map((item, i) => (
           <li

@@ -1,7 +1,10 @@
 // Bottom-right floating badge shown on free-tier published sites.
 // Removed when the owner upgrades to Pro.
 
-export function Watermark() {
+import { getStrings, type Language } from "@/lib/i18n";
+
+export function Watermark({ language }: { language?: Language }) {
+  const t = getStrings(language);
   return (
     <a
       href="/"
@@ -17,7 +20,7 @@ export function Watermark() {
             "conic-gradient(from 180deg, var(--color-ember), var(--color-sage), var(--color-ink))",
         }}
       />
-      Built with Maponim
+      {t.watermark.builtWith}
     </a>
   );
 }

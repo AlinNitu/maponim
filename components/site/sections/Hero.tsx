@@ -1,5 +1,6 @@
 import type { SiteContent } from "@/lib/ai/schemas";
 import { Cta } from "../Section";
+import { getStrings, type Language } from "@/lib/i18n";
 
 function RatingBlock({ rating }: { rating: NonNullable<SiteContent["hero"]["rating"]> }) {
   const value = Math.max(0, Math.min(5, rating.value));
@@ -41,12 +42,15 @@ export function Hero({
   brand,
   hero,
   hasGallery,
+  language,
 }: {
   brand: SiteContent["brand"];
   hero: SiteContent["hero"];
   hasGallery: boolean;
+  language?: Language;
 }) {
   const hasImage = Boolean(hero.image?.url);
+  const t = getStrings(language);
 
   const text = (
     <div>
@@ -110,7 +114,7 @@ export function Hero({
                   href="#gallery"
                   className="text-sm underline decoration-[var(--color-line)] underline-offset-4 hover:decoration-[var(--color-ink)] text-[oklch(0.45_0.01_250)]"
                 >
-                  ↓ See more photos
+                  ↓ {t.hero.seeMorePhotos}
                 </a>
               </div>
             )}

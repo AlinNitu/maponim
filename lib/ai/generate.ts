@@ -6,6 +6,7 @@ import {
   type SiteContent,
 } from "./schemas";
 import { extractJson } from "./json";
+import { LANGUAGE_AI_NAMES, type Language } from "@/lib/i18n";
 
 export interface GenerateInput {
   business: {
@@ -25,10 +26,16 @@ export interface GenerateInput {
   };
   analysis: Analysis;
   review_excerpts: string[]; // verbatim snippets the model may quote for testimonials
+  /** Output language for all user-facing copy. Defaults to English. */
+  language?: Language;
 }
 
 function buildUserMessage(input: GenerateInput): string {
+  const lang = input.language ?? "en";
   return [
+    "# Output language",
+    `Write ALL user-facing copy in ${LANGUAGE_AI_NAMES[lang]}. This includes: hero.eyebrow, hero.headline, hero.subheadline, why_love.title + why_love.body, atmosphere.copy, signature.description, best_for.occasion + best_for.why, faq.question + faq.answer, final_cta.headline + final_cta.body, brand.tagline, attribution. EXCEPTIONS — keep in their ORIGINAL language without translating: brand.name (proper noun), testimonials.text (verbatim from reviews), signature.name (verbatim dish/drink names from reviews), atmosphere.labels (use whatever language matches the analysis input).`,
+    "",
     "# Business",
     JSON.stringify(input.business, null, 2),
     "",

@@ -2,6 +2,7 @@ import { anthropic, ANTHROPIC_MODEL } from "@/lib/anthropic";
 import { ANALYSIS_SYSTEM } from "./prompts";
 import { AnalysisSchema, type Analysis } from "./schemas";
 import { extractJson } from "./json";
+import { LANGUAGE_AI_NAMES, type Language } from "@/lib/i18n";
 
 export interface AnalyzeInput {
   business: {
@@ -15,10 +16,18 @@ export interface AnalyzeInput {
     rating?: number;
     author?: string;
   }>;
+  /** Output language for analysis fields. Defaults to English. */
+  language?: Language;
 }
 
 function buildUserMessage(input: AnalyzeInput): string {
   const lines: string[] = [];
+  const lang = input.language ?? "en";
+  lines.push("# Output language");
+  lines.push(
+    `Write all output in ${LANGUAGE_AI_NAMES[lang]}. This includes themes, summaries, persona names, atmosphere labels, atmosphere summary, best_for occasions, and risk recommendations. EXCEPTIONS — keep in their original language without translating: evidence excerpts (verbatim from reviews) and signature_experiences (verbatim dish/drink/moment names from reviews).`,
+  );
+  lines.push("");
   lines.push("# Business profile");
   lines.push(JSON.stringify(input.business, null, 2));
   lines.push("");

@@ -131,6 +131,10 @@ export const SocialsSchema = z.object({
 });
 
 export const SiteContentSchema = z.object({
+  // BCP-47-style language tag for all hardcoded UI strings and AI-generated
+  // copy. Optional + defaulted to "en" so legacy sites built before this
+  // field existed still parse and render in English.
+  language: z.enum(["en", "es"]).default("en"),
   brand: z.object({
     name: z.string(),
     tagline: z.string().optional(),

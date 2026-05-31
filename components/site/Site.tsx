@@ -1,5 +1,6 @@
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getTierConfig, type Tier } from "@/lib/billing";
+import { getStrings, type Language } from "@/lib/i18n";
 import { Hero } from "./sections/Hero";
 import { WhyLove } from "./sections/WhyLove";
 import { Signature } from "./sections/Signature";
@@ -20,25 +21,36 @@ export function Site({
   content: SiteContent;
   tier?: Tier;
 }) {
+  const language = (content.language ?? "en") as Language;
+  const t = getStrings(language);
   return (
     <div className="bg-[var(--color-cream)] text-[var(--color-ink)]">
       <Hero
         brand={content.brand}
         hero={content.hero}
         hasGallery={content.gallery.length > 0}
+        language={language}
       />
-      {content.why_love.length > 0 && <WhyLove items={content.why_love} />}
-      <Atmosphere section={content.atmosphere} />
-      <Gallery items={content.gallery} />
+      {content.why_love.length > 0 && (
+        <WhyLove items={content.why_love} language={language} />
+      )}
+      <Atmosphere section={content.atmosphere} language={language} />
+      <Gallery items={content.gallery} language={language} />
       {content.signature.length > 0 && (
-        <Signature items={content.signature} />
+        <Signature items={content.signature} language={language} />
       )}
-      {content.best_for.length > 0 && <BestFor items={content.best_for} />}
+      {content.best_for.length > 0 && (
+        <BestFor items={content.best_for} language={language} />
+      )}
       {content.testimonials.length > 0 && (
-        <Testimonials items={content.testimonials} />
+        <Testimonials items={content.testimonials} language={language} />
       )}
-      <Practical info={content.practical} socials={content.socials} />
-      {content.faq.length > 0 && <FAQ items={content.faq} />}
+      <Practical
+        info={content.practical}
+        socials={content.socials}
+        language={language}
+      />
+      {content.faq.length > 0 && <FAQ items={content.faq} language={language} />}
       <FinalCTA section={content.final_cta} />
       <footer className="border-t border-[var(--color-line)] py-8 text-center text-sm text-[oklch(0.5_0.01_250)]">
         {content.socials && (
@@ -48,7 +60,8 @@ export function Site({
         )}
         <div>{content.brand.name}</div>
         <div className="mt-1">
-          {content.attribution ?? "Place data powered by Google."} · Site by{" "}
+          {content.attribution ?? t.footer.placeDataPoweredBy} ·{" "}
+          {t.footer.siteBy}{" "}
           <a href="/" className="underline">
             Maponim
           </a>
@@ -59,7 +72,7 @@ export function Site({
           </div>
         )}
       </footer>
-      {getTierConfig(tier).watermark && <Watermark />}
+      {getTierConfig(tier).watermark && <Watermark language={language} />}
     </div>
   );
 }
