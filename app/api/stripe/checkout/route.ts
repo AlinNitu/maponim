@@ -17,6 +17,16 @@ function priceFor(tier: "pro" | "agency", plan: "monthly" | "yearly"): string {
   return plan === "monthly" ? PRICES.proMonthly() : PRICES.proYearly();
 }
 
+// Statuses we treat as "the user already has a plan." past_due/unpaid are
+// included so we modify the existing subscription instead of creating a
+// duplicate while they sort out a billing issue.
+const ACTIVE_STATUSES = new Set<string>([
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+]);
+
 export async function POST(request: Request) {
   const { supabase, user } = await requireUser();
   const parsed = BodySchema.safeParse(await request.json());
@@ -50,20 +60,91 @@ export async function POST(request: Request) {
   const origin =
     process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;
 
-  const session = await stripe().checkout.sessions.create({
-    mode: "subscription",
+  // Consolidate active non-domain subscriptions. If the user has 0 → new
+  // Checkout. If 1 → update its price (or no-op if already correct). If >1
+  // → keep the newest, cancel the rest, then update the survivor. This
+  // self-heals past states where a buggy code path created duplicates.
+  const subs = await stripe().subscriptions.list({
     customer: customerId,
-    line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${origin}/dashboard?upgraded=1`,
-    cancel_url: `${origin}/pricing`,
-    allow_promotion_codes: true,
-    subscription_data: {
-      metadata: { user_id: user.id },
-    },
+    status: "all",
+    limit: 50,
   });
+  const activeNonDomain = subs.data
+    .filter(
+      (s) => ACTIVE_STATUSES.has(s.status) && s.metadata?.type !== "domain",
+    )
+    .sort((a, b) => b.created - a.created); // newest first
 
-  if (!session.url) {
-    return new NextResponse("Could not create checkout session", { status: 500 });
+  if (activeNonDomain.length === 0) {
+    // First-time checkout flow.
+    const session = await stripe().checkout.sessions.create({
+      mode: "subscription",
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${origin}/dashboard?upgraded=${parsed.data.tier}`,
+      cancel_url: `${origin}/pricing`,
+      allow_promotion_codes: true,
+      subscription_data: {
+        metadata: { user_id: user.id },
+      },
+    });
+    if (!session.url) {
+      return new NextResponse("Could not create checkout session", {
+        status: 500,
+      });
+    }
+    return NextResponse.json({ url: session.url });
   }
-  return NextResponse.json({ url: session.url });
+
+  const keep = activeNonDomain[0];
+  const duplicates = activeNonDomain.slice(1);
+
+  // Cancel any duplicate active subs (defensive — should be zero in steady
+  // state, but cleans up if anything ever creates more than one).
+  for (const dup of duplicates) {
+    try {
+      await stripe().subscriptions.cancel(dup.id, { invoice_now: false });
+      console.warn(
+        `[checkout] cancelled duplicate sub ${dup.id} for customer ${customerId}`,
+      );
+    } catch (err) {
+      console.error(
+        `[checkout] failed to cancel duplicate sub ${dup.id}:`,
+        err instanceof Error ? err.message : err,
+      );
+    }
+  }
+
+  // If the survivor already has the requested price, skip the Stripe write —
+  // just sync the profile in case it drifted.
+  const currentPriceId = keep.items.data[0]?.price?.id;
+  const itemId = keep.items.data[0]?.id;
+
+  if (currentPriceId !== priceId) {
+    if (!itemId) {
+      return new NextResponse(
+        "Existing subscription has no items — please contact support.",
+        { status: 500 },
+      );
+    }
+    await stripe().subscriptions.update(keep.id, {
+      items: [{ id: itemId, price: priceId }],
+      proration_behavior: "always_invoice",
+      metadata: { user_id: user.id },
+    });
+  }
+
+  // Optimistic profile sync so the redirect lands on a fresh tier; the
+  // webhook will reconcile authoritatively.
+  await supabase
+    .from("profiles")
+    .update({
+      tier: parsed.data.tier,
+      stripe_subscription_id: keep.id,
+    })
+    .eq("id", user.id);
+
+  return NextResponse.json({
+    url: `${origin}/dashboard?upgraded=${parsed.data.tier}`,
+  });
 }

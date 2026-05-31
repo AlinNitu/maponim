@@ -18,6 +18,7 @@ import { IconBadge } from "@/components/ui/IconBadge";
 import { requireUser } from "@/lib/auth";
 import { getCurrentUserTier, getTierConfig, isPaidTier } from "@/lib/billing";
 import { ManageSubscriptionButton } from "./ManageSubscriptionButton";
+import { RefreshSubscriptionButton } from "./RefreshSubscriptionButton";
 
 export default async function DashboardPage({
   searchParams,
@@ -46,7 +47,9 @@ export default async function DashboardPage({
         <Container>
           {upgraded && (
             <div className="card mb-6 !border-[var(--color-sage)]/40 bg-[var(--tint-mint)]">
-              <h2 className="text-lg font-medium">Welcome to Pro</h2>
+              <h2 className="text-lg font-medium">
+                Welcome to {getTierConfig(tier).label}
+              </h2>
               <p className="text-sm text-[oklch(0.40_0.10_165)]">
                 Your subscription is active. The watermark is gone on all your
                 published sites. Refresh if you don't see it update right away.
@@ -64,6 +67,7 @@ export default async function DashboardPage({
                   <PillBadge tone={isPaidTier(tier) ? "mint" : "ink"}>
                     {getTierConfig(tier).label} plan
                   </PillBadge>
+                  <RefreshSubscriptionButton />
                 </p>
               </div>
             </div>

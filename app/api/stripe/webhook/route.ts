@@ -8,18 +8,21 @@ import { assertEnv } from "@/lib/utils";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-// Map a subscription to one of our tiers. Anything other than active/trialing
-// demotes the user to free (canceled, unpaid, past_due, incomplete, etc).
-// For active subscriptions, we look at the price ID on the first item to
-// distinguish Pro from Agency. Unknown price IDs default to Pro for
-// backwards-compat with legacy subscriptions created before this code shipped.
-function tierFromSubscription(subscription: Stripe.Subscription): Tier {
-  if (subscription.status !== "active" && subscription.status !== "trialing") {
-    return "free";
-  }
-  const priceId = subscription.items?.data?.[0]?.price?.id;
+// Rank tiers for "best wins" reconciliation when a customer has multiple
+// active subscriptions. Higher number = better.
+const TIER_RANK: Record<Tier, number> = { free: 0, pro: 1, agency: 2 };
+
+function tierForSub(sub: Stripe.Subscription): Tier {
+  const priceId = sub.items?.data?.[0]?.price?.id;
   if (!priceId) return "pro";
-  return tierForPriceId(priceId) ?? "pro";
+  const matched = tierForPriceId(priceId);
+  if (!matched) {
+    console.warn(
+      `[webhook] price ${priceId} did not match any STRIPE_PRICE_* env var — defaulting to pro. Check STRIPE_PRICE_AGENCY_MONTHLY/YEARLY are set.`,
+    );
+    return "pro";
+  }
+  return matched;
 }
 
 export async function POST(request: Request) {
@@ -47,52 +50,30 @@ export async function POST(request: Request) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-
-        // Domain purchase has its own provisioning path; everything else is a
-        // Pro plan upgrade.
         if (session.metadata?.type === "domain") {
           await handleDomainPurchase(admin, session);
           break;
         }
-
-        if (!session.subscription || typeof session.subscription !== "string") {
-          break;
-        }
-        const subscription = await stripe().subscriptions.retrieve(
-          session.subscription,
-        );
-        await upsertSubscriptionToProfile(admin, subscription);
+        if (!session.customer || typeof session.customer !== "string") break;
+        await reconcileCustomer(admin, session.customer);
         break;
       }
 
       case "customer.subscription.created":
       case "customer.subscription.updated": {
-        const subId = (event.data.object as Stripe.Subscription).id;
-        const subscription = await stripe().subscriptions.retrieve(subId);
-        // Domain subscriptions are tracked on the `domains` table — don't touch
-        // the user's tier when they fire.
+        const subscription = event.data.object as Stripe.Subscription;
+        // Domain subs are tracked on the `domains` table — don't touch tier.
         if (subscription.metadata?.type === "domain") break;
-        await upsertSubscriptionToProfile(admin, subscription);
+        const customerId = subscription.customer as string;
+        await reconcileCustomer(admin, customerId);
         break;
       }
 
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
-        if (subscription.metadata?.type === "domain") {
-          // Domain renewal cancelled. Per spec, the domain stays live until its
-          // current registration expires — Vercel won't auto-renew because we
-          // passed renew=false. Nothing to do here for MVP.
-          break;
-        }
+        if (subscription.metadata?.type === "domain") break;
         const customerId = subscription.customer as string;
-        await admin
-          .from("profiles")
-          .update({
-            tier: "free",
-            subscription_status: subscription.status,
-            stripe_subscription_id: null,
-          })
-          .eq("stripe_customer_id", customerId);
+        await reconcileCustomer(admin, customerId);
         break;
       }
 
@@ -111,21 +92,70 @@ export async function POST(request: Request) {
   return NextResponse.json({ received: true });
 }
 
-async function upsertSubscriptionToProfile(
+// Re-fetch all of a customer's subscriptions and set their profile to reflect
+// the BEST active non-domain sub. This makes the webhook resilient to:
+//   - duplicate active subs (picks highest tier, then newest)
+//   - events arriving out of order
+//   - .updated events from a dying/cancelling sub overwriting a healthy one
+async function reconcileCustomer(
   admin: ReturnType<typeof createAdminClient>,
-  subscription: Stripe.Subscription,
-) {
-  const customerId = subscription.customer as string;
-  await admin
-    .from("profiles")
-    .update({
-      tier: tierFromSubscription(subscription),
-      stripe_customer_id: customerId,
-      stripe_subscription_id: subscription.id,
-      subscription_status: subscription.status,
-      current_period_end: getPeriodEnd(subscription),
-    })
-    .eq("stripe_customer_id", customerId);
+  customerId: string,
+): Promise<void> {
+  const all = await stripe().subscriptions.list({
+    customer: customerId,
+    status: "all",
+    limit: 50,
+  });
+
+  const candidates = all.data.filter(
+    (s) =>
+      (s.status === "active" || s.status === "trialing") &&
+      s.metadata?.type !== "domain",
+  );
+
+  // Pick the best: highest tier wins; ties broken by newest created_at.
+  let chosen: Stripe.Subscription | null = null;
+  let chosenTier: Tier = "free";
+  for (const s of candidates) {
+    const t = tierForSub(s);
+    if (
+      !chosen ||
+      TIER_RANK[t] > TIER_RANK[chosenTier] ||
+      (TIER_RANK[t] === TIER_RANK[chosenTier] && s.created > chosen.created)
+    ) {
+      chosen = s;
+      chosenTier = t;
+    }
+  }
+
+  if (chosen) {
+    console.log(
+      `[webhook] reconcile customer ${customerId} → tier=${chosenTier} sub=${chosen.id}`,
+    );
+    await admin
+      .from("profiles")
+      .update({
+        tier: chosenTier,
+        stripe_customer_id: customerId,
+        stripe_subscription_id: chosen.id,
+        subscription_status: chosen.status,
+        current_period_end: getPeriodEnd(chosen),
+      })
+      .eq("stripe_customer_id", customerId);
+  } else {
+    console.log(
+      `[webhook] reconcile customer ${customerId} → no active subs, demoting to free`,
+    );
+    await admin
+      .from("profiles")
+      .update({
+        tier: "free",
+        stripe_subscription_id: null,
+        subscription_status: "canceled",
+        current_period_end: null,
+      })
+      .eq("stripe_customer_id", customerId);
+  }
 }
 
 function getPeriodEnd(subscription: Stripe.Subscription): string | null {
@@ -143,7 +173,7 @@ function getPeriodEnd(subscription: Stripe.Subscription): string | null {
   return null;
 }
 
-// ---------- Domain purchase ----------
+// ---------- Domain purchase (unchanged) ----------
 
 async function handleDomainPurchase(
   admin: ReturnType<typeof createAdminClient>,
@@ -160,8 +190,6 @@ async function handleDomainPurchase(
     return;
   }
 
-  // Idempotency — Stripe may deliver the same event twice. If we already have
-  // a row for this subscription or host, do nothing.
   const { data: existing } = await admin
     .from("domains")
     .select("id")
@@ -173,8 +201,6 @@ async function handleDomainPurchase(
     .maybeSingle();
   if (existing) return;
 
-  // Test mode: skip real purchase, insert a mock row so the UX is testable end
-  // to end without spending real money.
   if (isStripeTestMode()) {
     const oneYearFromNow = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
     const { error } = await admin.from("domains").insert({
@@ -191,15 +217,9 @@ async function handleDomainPurchase(
     return;
   }
 
-  // Live mode: real Vercel purchase + project attachment.
-  //
   // TODO(live mode): the new Vercel Registrar buy endpoint requires WHOIS
-  // contact information per ICANN rules. We currently fail the purchase + refund
-  // because we don't collect it yet. Before flipping Stripe to live mode we
-  // need to extend the purchase form to collect: firstName, lastName, email,
-  // phone (E.164), address1, city, state, zip, country, and stash it on the
-  // checkout session metadata (or fetch it from the Stripe customer billing
-  // address) so we can pass it through here.
+  // contact information per ICANN rules. We currently fail the purchase +
+  // refund because we don't collect it yet.
   console.error(
     `Live-mode domain purchase for ${host} is not yet wired (missing contact-info collection). Refunding.`,
   );
@@ -214,8 +234,6 @@ async function handleDomainPurchase(
   });
 }
 
-// Cancel the subscription + refund the most recent invoice when a domain
-// purchase fails after we already charged the customer.
 async function refundDomainSubscription(
   subscriptionId: string | null,
 ): Promise<void> {
