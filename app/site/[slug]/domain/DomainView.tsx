@@ -35,6 +35,8 @@ interface DomainViewProps {
   tier: Tier;
   domain: ExistingDomain | null;
   purchasedHost?: string;
+  /** Count of the user's active+provisioning domains across all their sites. */
+  accountDomainsUsed: number;
 }
 
 type Phase =
@@ -42,8 +44,18 @@ type Phase =
   | { kind: "contact"; choice: DomainPriceQuote };
 
 export function DomainView(props: DomainViewProps) {
-  const { tier, domain, purchasedHost, siteId, slug, brandName } = props;
+  const {
+    tier,
+    domain,
+    purchasedHost,
+    siteId,
+    slug,
+    brandName,
+    accountDomainsUsed,
+  } = props;
   const [phase, setPhase] = useState<Phase>({ kind: "search" });
+  const cfg = getTierConfig(tier);
+  const atCap = accountDomainsUsed >= cfg.domains;
 
   return (
     <>
@@ -62,9 +74,16 @@ export function DomainView(props: DomainViewProps) {
                 Pick a custom domain and we'll set up DNS and HTTPS for you.
                 Renews automatically every year — cancel anytime.
               </p>
+              {cfg.domains > 0 && (
+                <p className="mt-2 text-sm text-[oklch(0.50_0.02_265)]">
+                  Using <strong>{accountDomainsUsed} of {cfg.domains}</strong>{" "}
+                  custom domain{cfg.domains === 1 ? "" : "s"} on your{" "}
+                  {cfg.label} plan.
+                </p>
+              )}
             </div>
 
-            {getTierConfig(tier).domains === 0 ? (
+            {cfg.domains === 0 ? (
               <LockedView />
             ) : domain && domain.status === "active" ? (
               <ManagementView domain={domain} />
@@ -72,6 +91,8 @@ export function DomainView(props: DomainViewProps) {
               <ProvisioningView host={purchasedHost} />
             ) : domain && domain.status === "error" ? (
               <ErrorView domain={domain} onRetry={() => setPhase({ kind: "search" })} />
+            ) : atCap ? (
+              <AtCapView tier={tier} used={accountDomainsUsed} cap={cfg.domains} />
             ) : phase.kind === "search" ? (
               <SearchStep
                 onPick={(choice) => setPhase({ kind: "contact", choice })}
@@ -112,6 +133,46 @@ function TopBar({ slug, brandName }: { slug: string; brandName: string }) {
           </Link>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ---------- At cap (paid user, already using all their domain slots) ----------
+
+function AtCapView({
+  tier,
+  used,
+  cap,
+}: {
+  tier: Tier;
+  used: number;
+  cap: number;
+}) {
+  const upgradeTier = tier === "pro" ? "agency" : null;
+  const upgradeCfg = upgradeTier ? getTierConfig(upgradeTier) : null;
+  return (
+    <div className="card">
+      <div className="flex items-start gap-3 mb-3">
+        <IconBadge icon={<Lock size={18} />} tint="peach" size="md" />
+        <div>
+          <h2 className="text-lg font-medium">
+            You've reached your domain limit
+          </h2>
+          <p className="text-sm text-[oklch(0.50_0.02_265)] mt-1">
+            Your {getTierConfig(tier).label} plan includes {cap} custom domain
+            {cap === 1 ? "" : "s"} and you're already using {used}. Disconnect
+            an existing one from another site
+            {upgradeCfg
+              ? `, or upgrade to ${upgradeCfg.label} for ${upgradeCfg.domains} domains.`
+              : "."}
+          </p>
+        </div>
+      </div>
+      {upgradeCfg && (
+        <Link href="/pricing" className="btn btn-gradient">
+          Upgrade to {upgradeCfg.label}
+        </Link>
+      )}
     </div>
   );
 }

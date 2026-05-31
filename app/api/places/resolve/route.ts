@@ -2,12 +2,25 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { places } from "@/lib/places";
 import { resolveGoogleMapsUrl } from "@/lib/places/resolveUrl";
+import { getCurrentUserTier } from "@/lib/billing";
+import { checkResolveLimit, rateLimitMessage } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
 export async function POST(request: Request) {
-  await requireUser();
+  const { supabase, user } = await requireUser();
+
+  // Rate limit before hitting Google Places.
+  const tier = await getCurrentUserTier(supabase, user.id);
+  const rl = await checkResolveLimit(user.id, tier);
+  if (!rl.success) {
+    return new NextResponse(rateLimitMessage("resolve", rl, tier), {
+      status: 429,
+      headers: { "Retry-After": String(rl.retryAfterSeconds) },
+    });
+  }
+
   const { url } = (await request.json()) as { url?: string };
   if (!url || typeof url !== "string" || url.length > 2000) {
     return new NextResponse("Invalid url", { status: 400 });

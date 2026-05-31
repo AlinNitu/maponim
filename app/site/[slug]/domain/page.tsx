@@ -29,7 +29,7 @@ export default async function DomainPageRoute({
     .single();
   if (!biz || biz.user_id !== user.id) notFound();
 
-  const [tier, domainsResult] = await Promise.all([
+  const [tier, domainsResult, accountCountResult] = await Promise.all([
     getCurrentUserTier(supabase, user.id),
     supabase
       .from("domains")
@@ -37,10 +37,21 @@ export default async function DomainPageRoute({
       .eq("site_id", site.id)
       .order("created_at", { ascending: false })
       .limit(1),
+    // Count the user's active/provisioning domains across ALL their sites for
+    // the quota check (not just this site).
+    supabase
+      .from("domains")
+      .select("id, sites!inner(businesses!inner(user_id))", {
+        count: "exact",
+        head: true,
+      })
+      .eq("sites.businesses.user_id", user.id)
+      .in("status", ["active", "provisioning"]),
   ]);
   const existingDomain = (domainsResult.data?.[0] ?? null) as
     | ExistingDomain
     | null;
+  const accountDomainsUsed = accountCountResult.count ?? 0;
 
   return (
     <div className="min-h-screen bg-[var(--color-cream)]">
@@ -52,6 +63,7 @@ export default async function DomainPageRoute({
         tier={tier}
         domain={existingDomain}
         purchasedHost={domain_purchased}
+        accountDomainsUsed={accountDomainsUsed}
       />
     </div>
   );

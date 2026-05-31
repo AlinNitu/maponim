@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
+import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
 
 export const runtime = "nodejs";
 
@@ -64,6 +65,33 @@ export async function POST(request: Request) {
     return new NextResponse(parsed.error.message, { status: 400 });
   }
   const body = parsed.data;
+
+  // Enforce per-tier site cap. Count current businesses (one site per
+  // business) and refuse if at limit, regardless of whether a site has been
+  // built for them yet — the cap is on creation, so users can't accumulate
+  // unbuilt drafts.
+  const tier = await getCurrentUserTier(supabase, user.id);
+  const cfg = getTierConfig(tier);
+  const { count: currentCount, error: countError } = await supabase
+    .from("businesses")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id);
+  if (countError) {
+    return new NextResponse(`Could not check site quota: ${countError.message}`, {
+      status: 500,
+    });
+  }
+  if ((currentCount ?? 0) >= cfg.sites) {
+    const upgradePath =
+      tier === "free" ? "Pro" : tier === "pro" ? "Agency" : null;
+    const upgradeHint = upgradePath
+      ? ` Upgrade to ${upgradePath} for more.`
+      : "";
+    return new NextResponse(
+      `You've reached your site limit (${cfg.sites} on ${cfg.label}).${upgradeHint}`,
+      { status: 403 },
+    );
+  }
 
   const baseSlug = slugify(body.name) || "site";
   let slug: string;

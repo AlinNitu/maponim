@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, AlertCircle, ArrowLeft, Sparkles } from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft, Sparkles, Clock } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
 
 const MESSAGES = [
@@ -23,6 +23,7 @@ export function Building({
   const router = useRouter();
   const triggered = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const [rateLimited, setRateLimited] = useState(false);
   const [messageIndex, setMessageIndex] = useState(0);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function Building({
           method: "POST",
         });
         if (!res.ok) {
+          setRateLimited(res.status === 429);
           setError(await res.text());
           return;
         }
@@ -55,6 +57,7 @@ export function Building({
 
   async function retry() {
     setError(null);
+    setRateLimited(false);
     triggered.current = false;
     setMessageIndex(0);
     try {
@@ -62,6 +65,7 @@ export function Building({
         method: "POST",
       });
       if (!res.ok) {
+        setRateLimited(res.status === 429);
         setError(await res.text());
         return;
       }
@@ -77,17 +81,21 @@ export function Building({
       <div className="min-h-[60vh] flex items-center justify-center px-5">
         <div className="card max-w-md w-full">
           <IconBadge
-            icon={<AlertCircle size={20} />}
-            tint="rose"
+            icon={rateLimited ? <Clock size={20} /> : <AlertCircle size={20} />}
+            tint={rateLimited ? "peach" : "rose"}
             size="md"
             className="mb-4"
           />
-          <h1 className="text-2xl font-serif mb-2">Something went wrong</h1>
+          <h1 className="text-2xl font-serif mb-2">
+            {rateLimited ? "Slow down a bit" : "Something went wrong"}
+          </h1>
           <p className="text-sm text-[oklch(0.45_0.02_265)] mb-5">{error}</p>
           <div className="flex gap-3">
-            <button onClick={retry} className="btn btn-gradient">
-              Try again
-            </button>
+            {!rateLimited && (
+              <button onClick={retry} className="btn btn-gradient">
+                Try again
+              </button>
+            )}
             <button
               onClick={() => router.push("/dashboard")}
               className="btn btn-outline"
@@ -95,6 +103,14 @@ export function Building({
               <ArrowLeft size={16} />
               Back to dashboard
             </button>
+            {rateLimited && (
+              <button
+                onClick={() => router.push("/pricing")}
+                className="btn btn-gradient"
+              >
+                Upgrade
+              </button>
+            )}
           </div>
         </div>
       </div>

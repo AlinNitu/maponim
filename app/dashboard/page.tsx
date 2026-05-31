@@ -57,34 +57,61 @@ export default async function DashboardPage({
             </div>
           )}
 
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-8">
-            <div className="flex items-start gap-4">
-              <IconBadge icon={<MapPin size={20} />} tint="teal" size="lg" />
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-serif">Your places</h1>
-                <p className="mt-1 text-sm text-[oklch(0.45_0.02_265)] flex items-center gap-2 flex-wrap">
-                  <span>Signed in as {user.email}</span>
-                  <PillBadge tone={isPaidTier(tier) ? "mint" : "ink"}>
-                    {getTierConfig(tier).label} plan
-                  </PillBadge>
-                  <RefreshSubscriptionButton />
-                </p>
+          {(() => {
+            const used = businesses?.length ?? 0;
+            const cap = getTierConfig(tier).sites;
+            const atCap = used >= cap;
+            const nearCap = !atCap && used / cap >= 0.8;
+            return (
+              <div className="flex flex-wrap items-start justify-between gap-3 mb-8">
+                <div className="flex items-start gap-4">
+                  <IconBadge icon={<MapPin size={20} />} tint="teal" size="lg" />
+                  <div>
+                    <h1 className="text-3xl sm:text-4xl font-serif">
+                      Your places
+                    </h1>
+                    <p className="mt-1 text-sm text-[oklch(0.45_0.02_265)] flex items-center gap-2 flex-wrap">
+                      <span>Signed in as {user.email}</span>
+                      <PillBadge tone={isPaidTier(tier) ? "mint" : "ink"}>
+                        {getTierConfig(tier).label} plan
+                      </PillBadge>
+                      <span
+                        className={
+                          atCap
+                            ? "text-[oklch(0.50_0.13_25)] font-medium"
+                            : nearCap
+                              ? "text-[oklch(0.50_0.10_60)] font-medium"
+                              : undefined
+                        }
+                      >
+                        · {used} of {cap} site{cap === 1 ? "" : "s"} used
+                      </span>
+                      <RefreshSubscriptionButton />
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {isPaidTier(tier) ? (
+                    <ManageSubscriptionButton />
+                  ) : (
+                    <Link href="/pricing" className="btn btn-outline">
+                      Upgrade
+                    </Link>
+                  )}
+                  {atCap ? (
+                    <Link href="/pricing" className="btn btn-gradient">
+                      Upgrade to add more
+                    </Link>
+                  ) : (
+                    <Link href="/create" className="btn btn-gradient">
+                      <Plus size={16} />
+                      Create new site
+                    </Link>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {isPaidTier(tier) ? (
-                <ManageSubscriptionButton />
-              ) : (
-                <Link href="/pricing" className="btn btn-outline">
-                  Upgrade
-                </Link>
-              )}
-              <Link href="/create" className="btn btn-gradient">
-                <Plus size={16} />
-                Create new site
-              </Link>
-            </div>
-          </div>
+            );
+          })()}
 
           {(!businesses || businesses.length === 0) && (
             <div className="card text-center py-16">

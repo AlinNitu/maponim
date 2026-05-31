@@ -9,6 +9,8 @@ import type { SiteContent } from "@/lib/ai/schemas";
 import { places } from "@/lib/places";
 import { fetchAndStorePhotos, type StoredPhotoSet } from "@/lib/places/photos";
 import { ANTHROPIC_MODEL } from "@/lib/anthropic";
+import { getCurrentUserTier } from "@/lib/billing";
+import { checkBuildLimit, rateLimitMessage } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -42,6 +44,16 @@ export async function POST(
 ) {
   const { id } = await params;
   const { supabase, user } = await requireUser();
+
+  // Rate limit before doing any expensive work.
+  const tier = await getCurrentUserTier(supabase, user.id);
+  const rl = await checkBuildLimit(user.id, tier);
+  if (!rl.success) {
+    return new NextResponse(rateLimitMessage("build", rl, tier), {
+      status: 429,
+      headers: { "Retry-After": String(rl.retryAfterSeconds) },
+    });
+  }
 
   const { data: biz } = await supabase
     .from("businesses")

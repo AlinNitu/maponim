@@ -36,10 +36,38 @@ export async function POST(request: Request) {
 
   // 1) Plan gate — tier must include at least one domain.
   const tier = await getCurrentUserTier(supabase, user.id);
-  if (getTierConfig(tier).domains === 0) {
+  const cfg = getTierConfig(tier);
+  if (cfg.domains === 0) {
     return new NextResponse("A paid plan is required to purchase a domain", {
       status: 403,
     });
+  }
+
+  // 1b) Quota check — count user's active+provisioning domains across all
+  // their sites. RLS scopes this to rows the user owns. Errored domains
+  // (refunded purchases) and disconnected ones (deleted rows) don't count.
+  const { count: activeCount, error: countErr } = await supabase
+    .from("domains")
+    .select("id, sites!inner(businesses!inner(user_id))", {
+      count: "exact",
+      head: true,
+    })
+    .eq("sites.businesses.user_id", user.id)
+    .in("status", ["active", "provisioning"]);
+  if (countErr) {
+    return new NextResponse(`Could not check domain quota: ${countErr.message}`, {
+      status: 500,
+    });
+  }
+  if ((activeCount ?? 0) >= cfg.domains) {
+    const upgradePath = tier === "pro" ? "Agency" : null;
+    const upgradeHint = upgradePath
+      ? ` Upgrade to ${upgradePath} for ${getTierConfig("agency").domains}.`
+      : "";
+    return new NextResponse(
+      `You're using ${activeCount} of ${cfg.domains} custom domain${cfg.domains === 1 ? "" : "s"} on ${cfg.label}. Disconnect an existing one${upgradeHint ? " or" : ""}${upgradeHint}`,
+      { status: 403 },
+    );
   }
 
   // 2) Ownership check on the site.
