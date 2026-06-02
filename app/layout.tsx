@@ -32,7 +32,17 @@ export default function RootLayout({
     <html
       lang="en"
       className={`scroll-smooth ${fraunces.variable} ${inter.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Mark JS-capable before first paint so scroll-reveal hidden states
+            only apply with JS present. No-JS users see all content. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "document.documentElement.classList.add('js')",
+          }}
+        />
+      </head>
       <body>
         {children}
         <CookieBanner />

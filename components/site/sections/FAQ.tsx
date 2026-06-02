@@ -1,4 +1,5 @@
 import { Section } from "../Section";
+import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getStrings, type Language } from "@/lib/i18n";
 
@@ -14,7 +15,7 @@ export function FAQ({
     <Section eyebrow={t.eyebrow} title={t.title}>
       <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
         {items.map((item, i) => (
-          <li key={i} className="py-5">
+          <Reveal as="li" key={i} delay={i * 50} className="py-5">
             <details className="group">
               <summary className="cursor-pointer list-none flex items-center justify-between text-lg font-medium">
                 <span>{item.question}</span>
@@ -24,7 +25,7 @@ export function FAQ({
               </summary>
               <p className="mt-2 text-[oklch(0.35_0.01_250)]">{item.answer}</p>
             </details>
-          </li>
+          </Reveal>
         ))}
       </ul>
     </Section>

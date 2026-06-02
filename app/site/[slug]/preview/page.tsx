@@ -2,11 +2,13 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { SiteContentSchema } from "@/lib/ai/schemas";
 import { Site } from "@/components/site/Site";
+import { CinemagraphPoller } from "@/components/site/CinemagraphPoller";
 import { Nav } from "@/components/marketing/Nav";
 import { PreviewTopBar } from "./PreviewTopBar";
 import { DomainSummary, type DomainSummaryDomain } from "./DomainSummary";
 import { StatusPanel } from "./StatusPanel";
-import { getCurrentUserTier } from "@/lib/billing";
+import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
+import { cinemagraphEnabled } from "@/lib/media/flags";
 
 export default async function PreviewPage({
   params,
@@ -21,7 +23,7 @@ export default async function PreviewPage({
 
   const { data: site } = await supabase
     .from("sites")
-    .select("id, slug, content, status, business_id")
+    .select("id, slug, content, status, business_id, updated_at")
     .eq("slug", slug)
     .single();
   if (!site) notFound();
@@ -59,6 +61,19 @@ export default async function PreviewPage({
     | DomainSummaryDomain
     | null;
 
+  // Poll for the background-generated cinemagraph only while one is plausibly
+  // in flight: paid tier, a hero photo exists, no video yet, and the site was
+  // built/updated in the last 5 minutes (so old or failed drafts don't poll).
+  const updatedAtMs = site.updated_at
+    ? new Date(site.updated_at as string).getTime()
+    : 0;
+  const cinemagraphPending =
+    cinemagraphEnabled() &&
+    getTierConfig(tier).cinemagraph &&
+    Boolean(parsed.data.hero.image?.url) &&
+    !parsed.data.hero.video?.url &&
+    Date.now() - updatedAtMs < 5 * 60 * 1000;
+
   return (
     <div className="min-h-screen bg-[var(--color-cream)]">
       <Nav />
@@ -94,6 +109,7 @@ export default async function PreviewPage({
               />
             </aside>
             <div className="rounded-3xl overflow-hidden border border-[var(--color-line)] bg-white shadow-[var(--shadow-card)]">
+              {cinemagraphPending && <CinemagraphPoller hasVideo={false} />}
               <Site content={parsed.data} tier={tier} />
             </div>
           </div>

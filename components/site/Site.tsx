@@ -14,6 +14,7 @@ import { FAQ } from "./sections/FAQ";
 import { FinalCTA } from "./sections/FinalCTA";
 import { Watermark } from "./Watermark";
 import { SocialIcons } from "./SocialIcons";
+import { StickyCTA } from "./StickyCTA";
 
 export function Site({
   content,
@@ -33,6 +34,10 @@ export function Site({
     "--site-cta-bg": theme.accent,
     "--site-cta-fg": theme.onAccent,
   } as React.CSSProperties;
+  const stickyCta =
+    content.hero.primary_cta ??
+    content.hero.order_cta ??
+    content.hero.secondary_cta;
   return (
     <div
       className="bg-[var(--color-cream)] text-[var(--color-ink)]"
@@ -86,6 +91,9 @@ export function Site({
         )}
       </footer>
       {getTierConfig(tier).watermark && <Watermark language={language} />}
+      {stickyCta && (
+        <StickyCTA cta={stickyCta} brandName={content.brand.name} />
+      )}
     </div>
   );
 }

@@ -19,6 +19,8 @@ export interface TierConfig {
   domains: number;
   /** True if the Maponim watermark should be rendered on the published site. */
   watermark: boolean;
+  /** True if the build should auto-generate an AI cinemagraph hero (Tier 2). */
+  cinemagraph: boolean;
   /** Display name for UI surfaces. */
   label: string;
 }
@@ -31,6 +33,7 @@ const CONFIG: Record<Tier, TierConfig> = {
     resolvesPerHour: 20,
     domains: 0,
     watermark: true,
+    cinemagraph: false,
     label: "Free",
   },
   pro: {
@@ -40,6 +43,7 @@ const CONFIG: Record<Tier, TierConfig> = {
     resolvesPerHour: 60,
     domains: 1,
     watermark: false,
+    cinemagraph: true,
     label: "Pro",
   },
   agency: {
@@ -49,6 +53,7 @@ const CONFIG: Record<Tier, TierConfig> = {
     resolvesPerHour: 200,
     domains: 5,
     watermark: false,
+    cinemagraph: true,
     label: "Agency",
   },
 };

@@ -165,3 +165,134 @@
     letter-spacing: 0.01em;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Generated-site motion layer (Tier 1).
+
+   All of this powers the published customer sites. Two hard rules:
+   1. No-JS safe — content is fully visible unless `html.js` is present, which
+      a render-blocking inline script in the root layout sets before paint.
+      Crawlers and JS-disabled users always see everything.
+   2. Reduced-motion safe — every animation collapses to a static end state
+      under `prefers-reduced-motion: reduce`.
+   --------------------------------------------------------------------------- */
+
+/* Scroll reveal. Hidden state only applies once JS is confirmed; the Reveal
+   client component toggles `.is-visible` when the element scrolls into view. */
+.reveal {
+  opacity: 1;
+}
+html.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+html.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Ken Burns — a slow, looping zoom/pan on the hero photo. Gives a static,
+   real photo a subtle cinematic drift without any video. */
+@keyframes kenburns {
+  0% {
+    transform: scale(1.06) translate3d(0, 0, 0);
+    transform-origin: 50% 50%;
+  }
+  100% {
+    transform: scale(1.16) translate3d(0, -1.5%, 0);
+    transform-origin: 50% 35%;
+  }
+}
+.kenburns {
+  animation: kenburns 22s ease-in-out infinite alternate;
+}
+
+/* Theme-tinted mesh wash. --color-ember is overridden per-theme by the Site
+   wrapper, so this stays on-brand for all 7 themes automatically. */
+.site-mesh {
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(
+      62% 55% at 12% 0%,
+      color-mix(in oklch, var(--color-ember) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      48% 50% at 100% 8%,
+      color-mix(in oklch, var(--color-ember) 13%, transparent),
+      transparent 65%
+    ),
+    radial-gradient(
+      40% 45% at 50% 100%,
+      color-mix(in oklch, var(--color-ember) 8%, transparent),
+      transparent 70%
+    );
+}
+
+/* Film-grain overlay. Absolutely positioned inside a relative parent; purely
+   decorative, never intercepts pointer events. */
+.grain-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Hero photo bottom scrim — keeps any overlaid affordance legible and adds
+   depth to the image card. */
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 55%,
+    color-mix(in oklch, var(--color-ink) 30%, transparent) 100%
+  );
+}
+
+/* Rating star fill. The gold overlay animates from 0 to its true width when
+   its Reveal wrapper becomes visible. */
+.star-fill {
+  width: 0;
+  transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+html:not(.js) .star-fill,
+.reveal.is-visible .star-fill {
+  width: var(--star-fill, 0%);
+}
+
+/* Sticky conversion bar — slides up from the bottom once the hero CTA has
+   scrolled out of view. */
+.sticky-cta {
+  transform: translateY(120%);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sticky-cta.is-shown {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .kenburns {
+    animation: none;
+  }
+  .star-fill {
+    transition: none;
+    width: var(--star-fill, 0%);
+  }
+  .sticky-cta {
+    transition: none;
+  }
+}

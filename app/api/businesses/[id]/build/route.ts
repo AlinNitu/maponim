@@ -1,21 +1,25 @@
 // One-shot endpoint: review analysis + site generation + photo fetch.
 // Replaces the separate /analyze and /generate routes the wizard used to call.
 
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { analyzeReviews } from "@/lib/ai/analyze";
 import { generateSiteContent } from "@/lib/ai/generate";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { places } from "@/lib/places";
 import { fetchAndStorePhotos, type StoredPhotoSet } from "@/lib/places/photos";
+import { generateAndAttachCinemagraph } from "@/lib/media/cinemagraph";
+import { cinemagraphEnabled } from "@/lib/media/flags";
 import { ANTHROPIC_MODEL } from "@/lib/anthropic";
-import { getCurrentUserTier } from "@/lib/billing";
+import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
 import { checkBuildLimit, rateLimitMessage } from "@/lib/ratelimit";
 import { getStrings, type Language } from "@/lib/i18n";
 import type { Theme } from "@/lib/themes";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+// Headroom for the after() cinemagraph step (image-to-video can take a couple
+// of minutes); the response itself is returned well before this.
+export const maxDuration = 300;
 
 function buildDirectionsHref({
   placeId,
@@ -241,6 +245,7 @@ export async function POST(
       .eq("business_id", id)
       .maybeSingle();
 
+    let siteRow: { id: string; slug: string };
     if (existing) {
       const { data, error } = await supabase
         .from("sites")
@@ -249,21 +254,37 @@ export async function POST(
         .select("id, slug")
         .single();
       if (error) return new NextResponse(error.message, { status: 500 });
-      return NextResponse.json(data);
+      siteRow = data!;
+    } else {
+      const { data, error } = await supabase
+        .from("sites")
+        .insert({
+          business_id: id,
+          slug: biz.slug,
+          content: finalContent,
+          status: "draft",
+        })
+        .select("id, slug")
+        .single();
+      if (error) return new NextResponse(error.message, { status: 500 });
+      siteRow = data!;
     }
 
-    const { data, error } = await supabase
-      .from("sites")
-      .insert({
-        business_id: id,
-        slug: biz.slug,
-        content: finalContent,
-        status: "draft",
-      })
-      .select("id, slug")
-      .single();
-    if (error) return new NextResponse(error.message, { status: 500 });
-    return NextResponse.json(data);
+    // Tier 2: auto-generate an AI cinemagraph hero for paid tiers. Best-effort
+    // and non-blocking — the draft is returned now; hero.video is patched in by
+    // the background step once the image-to-video job finishes.
+    const heroUrl = finalContent.hero.image?.url;
+    if (cinemagraphEnabled() && getTierConfig(tier).cinemagraph && heroUrl) {
+      after(() =>
+        generateAndAttachCinemagraph({
+          siteId: siteRow.id,
+          businessId: id,
+          heroImageUrl: heroUrl,
+        }),
+      );
+    }
+
+    return NextResponse.json(siteRow);
   } catch (err) {
     return new NextResponse(
       err instanceof Error ? err.message : "Build failed",

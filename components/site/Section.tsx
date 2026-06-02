@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Reveal } from "./Reveal";
 
 export function Section({
   id,
@@ -19,12 +20,18 @@ export function Section({
       className={cn("py-16 sm:py-20", id && "scroll-mt-20", className)}
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        {eyebrow && (
-          <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-ember)] mb-3">
-            {eyebrow}
-          </p>
+        {(eyebrow || title) && (
+          <Reveal>
+            {eyebrow && (
+              <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-ember)] mb-3">
+                {eyebrow}
+              </p>
+            )}
+            {title && (
+              <h2 className="text-3xl sm:text-4xl font-serif mb-8">{title}</h2>
+            )}
+          </Reveal>
         )}
-        {title && <h2 className="text-3xl sm:text-4xl font-serif mb-8">{title}</h2>}
         {children}
       </div>
     </section>

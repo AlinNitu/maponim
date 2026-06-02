@@ -1,4 +1,5 @@
 import { Section } from "../Section";
+import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getStrings, type Language } from "@/lib/i18n";
 
@@ -18,13 +19,15 @@ export function BestFor({
     >
       <ul className="grid sm:grid-cols-2 gap-4">
         {items.map((item, i) => (
-          <li
+          <Reveal
+            as="li"
             key={i}
-            className="rounded-2xl border border-[var(--color-line)] bg-white p-6"
+            delay={i * 70}
+            className="rounded-2xl border border-[var(--color-line)] bg-white p-6 transition-shadow duration-300 hover:shadow-[var(--shadow-card-lg)]"
           >
             <h3 className="text-lg mb-1 font-medium">{item.occasion}</h3>
             <p className="text-[oklch(0.4_0.01_250)] text-sm">{item.why}</p>
-          </li>
+          </Reveal>
         ))}
       </ul>
     </Section>

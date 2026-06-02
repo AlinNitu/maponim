@@ -1,4 +1,5 @@
 import { Section } from "../Section";
+import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getStrings, type Language } from "@/lib/i18n";
 
@@ -16,17 +17,18 @@ export function Gallery({
     <Section id="gallery" eyebrow={t.eyebrow} title={t.title}>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
         {items.map((img, i) => (
-          <div
+          <Reveal
             key={i}
-            className="relative aspect-square overflow-hidden rounded-xl bg-[var(--color-line)]"
+            delay={(i % 3) * 80}
+            className="group relative aspect-square overflow-hidden rounded-xl bg-[var(--color-line)]"
           >
             <img
               src={img.url}
               alt={img.alt ?? ""}
               loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
-          </div>
+          </Reveal>
         ))}
       </div>
     </Section>

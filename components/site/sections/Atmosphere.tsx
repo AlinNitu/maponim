@@ -1,4 +1,5 @@
 import { Section } from "../Section";
+import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getStrings, type Language } from "@/lib/i18n";
 
@@ -12,7 +13,7 @@ export function Atmosphere({
   const t = getStrings(language).sections.atmosphere;
   return (
     <Section eyebrow={t.eyebrow} title={t.title}>
-      <div className="flex flex-wrap gap-2 mb-5">
+      <Reveal className="flex flex-wrap gap-2 mb-5">
         {section.labels.map((l) => (
           <span
             key={l}
@@ -21,8 +22,10 @@ export function Atmosphere({
             {l}
           </span>
         ))}
-      </div>
-      <p className="text-lg max-w-3xl">{section.copy}</p>
+      </Reveal>
+      <Reveal delay={120}>
+        <p className="text-lg max-w-3xl">{section.copy}</p>
+      </Reveal>
     </Section>
   );
 }

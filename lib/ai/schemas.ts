@@ -70,6 +70,15 @@ export const RatingSchema = z.object({
   source: z.string().optional(), // e.g. "Google"
 });
 
+// AI cinemagraph generated from the hero photo (Tier 2). Attached server-side
+// after the build, asynchronously, and only for paid tiers. `poster_url` is the
+// original still photo, shown until the loop plays and as the reduced-motion /
+// no-JS fallback.
+export const HeroVideoSchema = z.object({
+  url: z.string(),
+  poster_url: z.string().optional(),
+});
+
 export const HeroSchema = z.object({
   eyebrow: z.string().optional(),
   headline: z.string(),
@@ -79,6 +88,7 @@ export const HeroSchema = z.object({
   secondary_cta: CTASchema.optional(), // attached server-side (Get directions)
   rating: RatingSchema.optional(), // attached server-side from business data
   image: SiteImageSchema.optional(), // attached server-side, not by the model
+  video: HeroVideoSchema.optional(), // attached server-side after build (paid tiers)
 });
 
 export const WhyLoveItemSchema = z.object({

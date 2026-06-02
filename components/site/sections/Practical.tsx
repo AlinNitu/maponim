@@ -1,4 +1,5 @@
 import { Section } from "../Section";
+import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { SocialIcons } from "../SocialIcons";
 import { getStrings, type Language } from "@/lib/i18n";
@@ -62,7 +63,7 @@ export function Practical({
       {items.length > 0 && (
         <ul className="grid sm:grid-cols-2 gap-5">
           {items.map((item, i) => (
-            <li key={i} className="border-b border-white/10 pb-4">
+            <Reveal as="li" key={i} delay={i * 60} className="border-b border-white/10 pb-4">
               <div className="text-xs uppercase tracking-wide opacity-70 mb-1">
                 {item.label}
               </div>
@@ -78,7 +79,7 @@ export function Practical({
               ) : (
                 <div className="text-lg">{item.value}</div>
               )}
-            </li>
+            </Reveal>
           ))}
         </ul>
       )}

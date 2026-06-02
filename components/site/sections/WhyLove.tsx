@@ -1,4 +1,5 @@
 import { Section } from "../Section";
+import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getStrings, type Language } from "@/lib/i18n";
 
@@ -14,9 +15,11 @@ export function WhyLove({
     <Section eyebrow={t.eyebrow} title={t.title}>
       <ul className="grid sm:grid-cols-2 gap-5">
         {items.map((item, i) => (
-          <li
+          <Reveal
+            as="li"
             key={i}
-            className="rounded-2xl border border-[var(--color-line)] bg-white p-6"
+            delay={i * 70}
+            className="rounded-2xl border border-[var(--color-line)] bg-white p-6 transition-shadow duration-300 hover:shadow-[var(--shadow-card-lg)]"
           >
             <h3 className="text-xl mb-2 font-serif">{item.title}</h3>
             <p className="text-[oklch(0.35_0.01_250)]">{item.body}</p>
@@ -25,7 +28,7 @@ export function WhyLove({
                 "{item.source_excerpt}"
               </p>
             )}
-          </li>
+          </Reveal>
         ))}
       </ul>
     </Section>
