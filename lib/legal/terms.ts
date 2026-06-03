@@ -25,7 +25,7 @@ export interface TermsDocument {
 
 export const TERMS: TermsDocument = {
   effective_date: "June 2, 2026",
-  contact_email: "hello@maponim.com",
+  contact_email: "contact@maponim.com",
   intro: `These Terms and Conditions ("Terms") create a binding contract between you ("User", "You", or "Your") and ALM NOVA INC, a corporation organized under the laws of the State of Florida, United States, with its registered address at 79 SW 12th St PH0308, Miami, FL 33130 ("Company", "Licensor", "We", "Us", or "Our"), governing your access to and use of Maponim, our software-as-a-service platform that converts publicly available Google reviews and business profile data into one-page websites for restaurants, bars, cafés, and other hospitality businesses (the "Service" or "Maponim").
 
 By creating an account, signing in through Google, subscribing to a paid plan, purchasing a custom domain, or otherwise accessing or using Maponim, you acknowledge that you have read, understood, and agree to be bound by these Terms, together with our Privacy Policy and any other policy referenced herein. If you do not agree, you must not use the Service.
@@ -40,7 +40,7 @@ These Terms apply to all visitors, registered users, paying subscribers, and any
 
 You represent and warrant that you are at least eighteen (18) years of age and have the legal capacity to enter into a binding contract under the laws of your jurisdiction. If you are using Maponim on behalf of a business, company, partnership, or any other legal entity, you further represent that you have the authority to bind that entity to these Terms, in which case "You" and "Your" refer to both you individually and that entity.
 
-You are solely responsible for all activities that occur under your account, including the accuracy of any business information you submit, the content of websites you generate, and any custom domain you register through the Service. You agree to keep your Google account credentials secure, since Maponim uses Google OAuth as its sole authentication method, and to notify us promptly at hello@maponim.com if you suspect any unauthorized access.
+You are solely responsible for all activities that occur under your account, including the accuracy of any business information you submit, the content of websites you generate, and any custom domain you register through the Service. You agree to keep your Google account credentials secure, since Maponim uses Google OAuth as its sole authentication method, and to notify us promptly at contact@maponim.com if you suspect any unauthorized access.
 
 If you do not agree with any provision of these Terms, you must immediately stop using the Service, cancel any active subscription, and delete your account.`,
     },
@@ -91,7 +91,7 @@ Paid Subscription Plans are billed in advance through our payment processor, Str
 
 ### 3g. Custom Domains
 
-Custom Domains are registered on your behalf through our registrar partner, Vercel. The domain purchase fee charged through Maponim includes the underlying registrar cost plus a small handling markup that compensates us for processing, setup, and renewal management. You are the legal owner of any domain registered through the Service, and the WHOIS record will reflect contact information you provide. You are responsible for keeping that contact information accurate and current. Domains renew automatically each year at the then-applicable price, charged through Stripe, unless cancelled before the renewal cycle. Domain purchase and renewal fees are non-refundable once the domain has been registered, because the underlying registrar fee is incurred immediately and cannot be reversed. If you cancel your Maponim subscription, you may continue to own the domain, but connecting it to non-Maponim hosting becomes your responsibility. Upon written request to hello@maponim.com, we will facilitate the transfer of registrar control (including providing any auth codes available from Vercel) so you can move the domain to another registrar or hosting provider, subject to standard ICANN transfer rules and any applicable transfer lock periods.`,
+Custom Domains are registered on your behalf through our registrar partner, Vercel. The domain purchase fee charged through Maponim includes the underlying registrar cost plus a small handling markup that compensates us for processing, setup, and renewal management. You are the legal owner of any domain registered through the Service, and the WHOIS record will reflect contact information you provide. You are responsible for keeping that contact information accurate and current. Domains renew automatically each year at the then-applicable price, charged through Stripe, unless cancelled before the renewal cycle. Domain purchase and renewal fees are non-refundable once the domain has been registered, because the underlying registrar fee is incurred immediately and cannot be reversed. If you cancel your Maponim subscription, you may continue to own the domain, but connecting it to non-Maponim hosting becomes your responsibility. Upon written request to contact@maponim.com, we will facilitate the transfer of registrar control (including providing any auth codes available from Vercel) so you can move the domain to another registrar or hosting provider, subject to standard ICANN transfer rules and any applicable transfer lock periods.`,
     },
     {
       id: "permitted-and-prohibited-use",
@@ -149,7 +149,7 @@ You may cancel your subscription at any time through your account dashboard. Upo
 
 We may suspend, restrict, or terminate your access to the Service, in whole or in part, at any time and without prior notice, if we reasonably determine that you have violated these Terms, that your activity poses a risk to the Service or to other Users, that continued provision of the Service would expose us to legal or regulatory liability, or that required fees are overdue. Where reasonably possible and lawful, we will attempt to notify you of the reason and provide an opportunity to cure.
 
-Upon termination for any reason, your right to access the Service and any Output ends immediately, except that any Custom Domain you legally own through Vercel registration remains your property, subject to Section 3g. Sites and User Content associated with a terminated or downgraded account will be retained for thirty (30) days following termination, after which they may be permanently deleted, except for backup and audit copies retained in the ordinary course of business or as required by law. During this thirty (30) day window, you may contact hello@maponim.com to request a reasonable export of your User Content. We may retain anonymized or aggregated data as permitted by our Privacy Policy and applicable law.`,
+Upon termination for any reason, your right to access the Service and any Output ends immediately, except that any Custom Domain you legally own through Vercel registration remains your property, subject to Section 3g. Sites and User Content associated with a terminated or downgraded account will be retained for thirty (30) days following termination, after which they may be permanently deleted, except for backup and audit copies retained in the ordinary course of business or as required by law. During this thirty (30) day window, you may contact contact@maponim.com to request a reasonable export of your User Content. We may retain anonymized or aggregated data as permitted by our Privacy Policy and applicable law.`,
     },
     {
       id: "refund-policy",
@@ -190,7 +190,7 @@ You agree to:
 - Use a Google account that you legitimately control and that has not been created in violation of Google's terms.
 - Keep your Google account credentials confidential and use appropriate security measures (such as two-factor authentication on the Google side).
 - Provide and maintain accurate, complete, and up-to-date information in your account profile, billing information, and WHOIS contact details for any Custom Domain.
-- Promptly notify us at hello@maponim.com of any unauthorized access, suspected compromise, or any other security incident affecting your account.
+- Promptly notify us at contact@maponim.com of any unauthorized access, suspected compromise, or any other security incident affecting your account.
 
 You are responsible for all activity that occurs under your account, including any sites generated, content published, domains purchased, and payments charged. We are not liable for any loss or damage arising from your failure to comply with these account-security obligations.
 
@@ -315,13 +315,13 @@ These Terms, together with the Privacy Policy and any other policies expressly i
 
 ### 15f. Notices
 
-We may provide notices to you by email to the address associated with your Google account, by in-Service notification, or by posting on the Maponim website. You shall provide notices to us by email at hello@maponim.com.`,
+We may provide notices to you by email to the address associated with your Google account, by in-Service notification, or by posting on the Maponim website. You shall provide notices to us by email at contact@maponim.com.`,
     },
     {
       id: "disputes",
       number: "16",
       title: "Disputes",
-      body: `Before initiating any formal legal proceeding, you agree to first attempt to resolve any dispute, claim, or controversy arising out of or relating to these Terms or the Service informally by contacting us at hello@maponim.com with a written description of the dispute, the relief you are seeking, and your contact information. The Company will attempt to resolve the dispute informally by contacting you in good faith within thirty (30) days of receipt of your notice.
+      body: `Before initiating any formal legal proceeding, you agree to first attempt to resolve any dispute, claim, or controversy arising out of or relating to these Terms or the Service informally by contacting us at contact@maponim.com with a written description of the dispute, the relief you are seeking, and your contact information. The Company will attempt to resolve the dispute informally by contacting you in good faith within thirty (30) days of receipt of your notice.
 
 If the dispute is not resolved through good-faith negotiation within sixty (60) days of your initial written notice, the parties agree to attempt to resolve the dispute through non-binding mediation in Miami-Dade County, Florida, before a mutually agreed mediator. Each party shall bear its own costs and an equal share of the mediator's fees, unless the parties agree otherwise.
 
@@ -345,7 +345,7 @@ During any such event, our obligations are suspended for the duration of the eve
 
 - Company: ALM NOVA INC
 - Product: Maponim
-- Email: hello@maponim.com
+- Email: contact@maponim.com
 - Registered Address: 79 SW 12th St PH0308, Miami, FL 33130, United States
 
 We will use reasonable efforts to respond to legitimate inquiries within a commercially reasonable time. For urgent security or abuse reports, please include the word "SECURITY" or "ABUSE" in your subject line.`,

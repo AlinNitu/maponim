@@ -11,7 +11,7 @@ export type CookiesDocument = TermsDocument;
 
 export const COOKIES: CookiesDocument = {
   effective_date: "June 2, 2026",
-  contact_email: "hello@maponim.com",
+  contact_email: "contact@maponim.com",
   intro: `This Cookies Policy explains how ALM NOVA INC ("We", "Us", "Our") uses cookies and similar storage technologies when you visit Maponim, our software-as-a-service platform for restaurants, bars, cafés, and other hospitality businesses.
 
 We aim to be brief and honest here: Maponim uses only the small number of cookies that are strictly necessary to keep you signed in, process payments, and protect the Services from abuse. We do not use analytics cookies, advertising cookies, or any third-party tracking technologies.
@@ -103,7 +103,7 @@ If we add any new cookie category that requires your consent, we will re-show th
 
 - Company: ALM NOVA INC
 - Product: Maponim
-- Email: hello@maponim.com
+- Email: contact@maponim.com
 - Registered Address: 79 SW 12th St PH0308, Miami, FL 33130, United States`,
     },
   ],

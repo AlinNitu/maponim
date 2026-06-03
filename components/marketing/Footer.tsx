@@ -33,10 +33,10 @@ export function Footer() {
             Cookie preferences
           </CookiePreferencesButton>
           <a
-            href="mailto:hello@maponim.com"
+            href="mailto:contact@maponim.com"
             className="hover:text-[var(--color-ink)] transition-colors ml-auto"
           >
-            hello@maponim.com
+            contact@maponim.com
           </a>
         </div>
       </Container>
