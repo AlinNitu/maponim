@@ -2,25 +2,25 @@
 
 ## Product Summary
 
-Mapinim generates high-converting one-page websites for restaurants, bars, pubs, cafés, and hospitality businesses using customer reviews as the main source of truth.
+Mapinim generates high-converting one-page websites for any local business — restaurants, salons, gyms, clinics, shops, trades, professional services, and more — using customer reviews as the main source of truth.
 
 The core promise:
 
-> Turn your Google reviews into a beautiful website that shows why customers love your place.
+> Turn your Google reviews into a beautiful website that shows why customers love your business.
+
+The site is tailored to the business type via an **archetype** system (see `docs/archetypes.md`): the same engine produces a restaurant site with "Reserve a table / Signature dishes" and a plumber site with "Get a free quote / Services we offer", with the right sections shown or hidden for each.
 
 ## Target Users
 
 Primary users:
-- Restaurant owners
-- Bar/pub owners
-- Café owners
-- Small hospitality groups
-- Local marketing agencies serving restaurants/bars
+- Local business owners of any kind (food & drink, beauty, fitness, health, retail, home & trade services, professional services, automotive, events, lodging, education)
+- Small multi-location operators
+- Local marketing agencies serving small businesses
 
 Secondary users:
 - Freelance web designers
 - Local SEO agencies
-- Hospitality consultants
+- Business consultants
 
 ## Core MVP Goal
 
@@ -29,7 +29,7 @@ Build a working MVP where a user can:
 1. Enter business details manually or via Google Places lookup.
 2. Paste customer reviews manually.
 3. Generate a structured review analysis.
-4. Generate a restaurant/bar landing page.
+4. Generate a landing page tailored to the business type (archetype).
 5. Preview the website.
 6. Edit generated content.
 7. Publish to a public subdomain route.
@@ -62,12 +62,13 @@ The app should be designed so data ingestion is modular.
    - Claims must come from reviews, business profile data, or user input.
    - If evidence is weak, use softer phrasing.
 
-2. Hospitality-specific
-   - Output should feel specific to restaurants/bars/cafés.
+2. Vertical-specific (archetype-aware)
+   - Output should feel specific to the business's type, not generic. A salon should read like a salon, a law firm like a law firm.
+   - The archetype (see `docs/archetypes.md`) drives vocabulary, section labels, which sections render, and CTA verbs. Never use words from an unrelated industry (e.g. no food/dining language for a non-food business).
    - Avoid generic startup SaaS wording.
 
 3. Conversion-focused
-   - Website sections should drive reservations, calls, directions, online orders, or visits.
+   - Website sections should drive the business's primary action: booking, calling, directions, ordering, quotes, shopping, or visits — chosen per archetype.
 
 4. Editable by user
    - Every generated section should be stored as structured JSON.
@@ -75,6 +76,17 @@ The app should be designed so data ingestion is modular.
 
 5. Modular architecture
    - Review ingestion, AI analysis, content generation, and rendering should be separate.
+
+## Business archetypes
+
+Every business resolves to one of ~12 **archetypes** (food & drink, beauty, fitness, health, retail, professional, home & trade, automotive, events, lodging, education, or a generic fallback). The archetype is the bridge between "any business" and a specific, on-brand site.
+
+- Source of truth: `lib/business/taxonomy.ts` (definitions, localized labels, resolver). Full spec: `docs/archetypes.md`.
+- Resolution: Google Places type → free-text category keywords → `generic` fallback. Detected at `/create`, stored in `businesses.social.archetype`, user-overridable.
+- Drives: AI vocabulary (via the brief in `lib/ai/archetypeGuidance.ts`), section labels + visibility, and CTA verbs (`lib/business/cta.ts`).
+- Tests: `npm test` (unit, no AI). Opt-in cross-vertical LLM eval: `RUN_LLM_EVAL=true npm test`.
+
+When adding a vertical or changing labels/CTAs, update the taxonomy and keep `docs/archetypes.md` in sync.
 
 ## MVP Pages
 
@@ -85,7 +97,8 @@ Landing page for Mapinim.
 Business setup flow:
 - business name
 - Google Maps URL optional
-- business category
+- business type (archetype) — auto-detected from the Google Places type, user-overridable
+- business category (free-text description)
 - city/country
 - phone
 - address
@@ -132,14 +145,14 @@ Recommended one-page website sections:
 2. Why People Love Us
    - 3-6 review-backed reasons
 
-3. Signature Experiences
-   - dishes/drinks/vibe/occasions mentioned in reviews
+3. Signature Offerings (label varies by archetype: "Signature dishes & drinks", "Signature treatments", "Services we offer", "Bestsellers", etc.)
+   - the standout offerings mentioned in reviews — dishes, drinks, products, services, treatments, classes, packages
 
-4. Atmosphere
-   - cozy, lively, romantic, casual, premium, family-friendly, etc.
+4. Atmosphere (only for archetypes where ambiance is relevant — shown for food/beauty/fitness/lodging/events, hidden for trades/professional/health)
+   - cozy, lively, premium, calm, modern, professional, family-friendly, etc.
 
-5. Best For
-   - lunch, date night, groups, after-work drinks, families, tourists, etc.
+5. Best For (label varies: "Best for", "We help with", "Perfect for", "Great for")
+   - the situations, needs, or occasions the business suits (date night, bridal hair, emergency repairs, tax season, family weekends, etc.)
 
 6. Testimonials
    - short review snippets, with attribution if allowed
@@ -149,7 +162,7 @@ Recommended one-page website sections:
    - hours
    - phone
    - map link
-   - reservation/order links
+   - booking / order / action links (per archetype)
 
 8. FAQ
    - generated only from known data or common safe questions

@@ -2,6 +2,11 @@ import type { SiteContent } from "@/lib/ai/schemas";
 import { getTierConfig, type Tier } from "@/lib/billing";
 import { getStrings, type Language } from "@/lib/i18n";
 import { getTheme, type Theme } from "@/lib/themes";
+import {
+  getArchetype,
+  shouldShowAtmosphere,
+  type Archetype,
+} from "@/lib/business/taxonomy";
 import { Hero } from "./sections/Hero";
 import { WhyLove } from "./sections/WhyLove";
 import { Signature } from "./sections/Signature";
@@ -26,6 +31,13 @@ export function Site({
   const language = (content.language ?? "en") as Language;
   const t = getStrings(language);
   const theme = getTheme((content.theme ?? "teal") as Theme);
+  const archetype = (content.archetype ?? "food_drink") as Archetype;
+  const archetypeDef = getArchetype(archetype);
+  const showAtmosphere = shouldShowAtmosphere(
+    archetypeDef.atmosphere,
+    content.atmosphere.labels.length > 0 ||
+      content.atmosphere.copy.trim().length > 0,
+  );
   // Override the customer-site accent + CTA fill via CSS vars. Maponim's
   // own app shell is unaffected because these vars only apply to this
   // subtree.
@@ -52,13 +64,23 @@ export function Site({
       {content.why_love.length > 0 && (
         <WhyLove items={content.why_love} language={language} />
       )}
-      <Atmosphere section={content.atmosphere} language={language} />
+      {showAtmosphere && (
+        <Atmosphere section={content.atmosphere} language={language} />
+      )}
       <Gallery items={content.gallery} language={language} />
       {content.signature.length > 0 && (
-        <Signature items={content.signature} language={language} />
+        <Signature
+          items={content.signature}
+          language={language}
+          archetype={archetype}
+        />
       )}
       {content.best_for.length > 0 && (
-        <BestFor items={content.best_for} language={language} />
+        <BestFor
+          items={content.best_for}
+          language={language}
+          archetype={archetype}
+        />
       )}
       {content.testimonials.length > 0 && (
         <Testimonials items={content.testimonials} language={language} />

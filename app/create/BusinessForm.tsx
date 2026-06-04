@@ -20,11 +20,18 @@ import {
   type Language,
 } from "@/lib/i18n";
 import { SUPPORTED_THEMES, THEMES, type Theme } from "@/lib/themes";
+import {
+  ARCHETYPES,
+  ARCHETYPE_IDS,
+  resolveArchetype,
+  type Archetype,
+} from "@/lib/business/taxonomy";
 import type { PlaceDetails } from "@/lib/places/types";
 
 interface FormState {
   name: string;
   category: string;
+  archetype: Archetype;
   city: string;
   country: string;
   phone: string;
@@ -46,6 +53,7 @@ interface FormState {
 const EMPTY: FormState = {
   name: "",
   category: "",
+  archetype: "generic",
   city: "",
   country: "",
   phone: "",
@@ -92,6 +100,10 @@ export function BusinessForm() {
         ...EMPTY,
         name: place.name,
         category: place.primaryType ?? "",
+        archetype: resolveArchetype({
+          placesTypes: place.primaryType ? [place.primaryType] : null,
+          category: place.primaryType ?? "",
+        }),
         city: place.addressComponents?.city ?? "",
         country,
         phone: place.internationalPhoneNumber ?? "",
@@ -227,6 +239,26 @@ export function BusinessForm() {
                   required
                 />
               </div>
+              <div>
+                <label className="label">Business type</label>
+                <select
+                  className="field"
+                  value={form.archetype}
+                  onChange={(e) =>
+                    update("archetype", e.target.value as Archetype)
+                  }
+                >
+                  {ARCHETYPE_IDS.map((id) => (
+                    <option key={id} value={id}>
+                      {ARCHETYPES[id].label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-[oklch(0.50_0.02_265)]">
+                  Tailors your site's sections and buttons. We detect this from
+                  Google, change it if it's off.
+                </p>
+              </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="label">Category</label>
@@ -234,7 +266,7 @@ export function BusinessForm() {
                     className="field"
                     value={form.category}
                     onChange={(e) => update("category", e.target.value)}
-                    placeholder="Bar, Café, Restaurant…"
+                    placeholder="Salon, Gym, Café, Shop…"
                   />
                 </div>
                 <div>

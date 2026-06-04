@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
+import { ARCHETYPE_IDS } from "@/lib/business/taxonomy";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,7 @@ async function findFreeSlug(base: string): Promise<string> {
 const BodySchema = z.object({
   name: z.string().min(1).max(120),
   category: z.string().max(60).optional().default(""),
+  archetype: z.enum(ARCHETYPE_IDS).optional(),
   city: z.string().max(80).optional().default(""),
   country: z.string().max(80).optional().default(""),
   phone: z.string().max(40).optional().default(""),
@@ -109,6 +111,7 @@ export async function POST(request: Request) {
   }
 
   const social: Record<string, string> = {};
+  if (body.archetype) social.archetype = body.archetype;
   if (body.reservation_link) social.reservation = body.reservation_link;
   if (body.order_link) social.order = body.order_link;
   if (body.google_maps_uri) social.google_maps = body.google_maps_uri;

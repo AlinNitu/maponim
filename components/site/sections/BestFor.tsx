@@ -1,20 +1,24 @@
 import { Section } from "../Section";
 import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
-import { getStrings, type Language } from "@/lib/i18n";
+import { type Language } from "@/lib/i18n";
+import { getArchetype, type Archetype } from "@/lib/business/taxonomy";
 
 export function BestFor({
   items,
   language,
+  archetype = "food_drink",
 }: {
   items: SiteContent["best_for"];
   language?: Language;
+  archetype?: Archetype;
 }) {
-  const t = getStrings(language).sections.bestFor;
+  const lang = language ?? "en";
+  const label = getArchetype(archetype).bestFor;
   return (
     <Section
-      eyebrow={t.eyebrow}
-      title={t.title}
+      eyebrow={label.eyebrow[lang]}
+      title={label.title[lang]}
       className="bg-[oklch(0.96_0.005_240)]"
     >
       <ul className="grid sm:grid-cols-2 gap-4">

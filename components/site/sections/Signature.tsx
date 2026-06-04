@@ -2,20 +2,24 @@ import { Section } from "../Section";
 import { Reveal } from "../Reveal";
 import type { SiteContent } from "@/lib/ai/schemas";
 import { getStrings, type Language } from "@/lib/i18n";
+import { getArchetype, type Archetype } from "@/lib/business/taxonomy";
 
 export function Signature({
   items,
   language,
+  archetype = "food_drink",
 }: {
   items: SiteContent["signature"];
   language?: Language;
+  archetype?: Archetype;
 }) {
+  const lang = language ?? "en";
   const t = getStrings(language);
-  const sectionT = t.sections.signature;
+  const label = getArchetype(archetype).signature;
   return (
     <Section
-      eyebrow={sectionT.eyebrow}
-      title={sectionT.title}
+      eyebrow={label.eyebrow[lang]}
+      title={label.title[lang]}
       className="bg-[oklch(0.96_0.005_240)]"
     >
       <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">

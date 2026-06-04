@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ARCHETYPE_IDS } from "@/lib/business/taxonomy";
 
 export const Confidence = z.enum(["high", "medium", "low"]);
 export const Severity = z.enum(["low", "medium", "high"]);
@@ -46,11 +47,17 @@ export type Analysis = z.infer<typeof AnalysisSchema>;
 export const CTASchema = z.object({
   label: z.string(),
   href: z.string(), // tel:, mailto:, https://, etc.
+  // Conversion action kinds. Mirrors CtaKind in lib/business/taxonomy.ts so the
+  // archetype-driven CTAs validate. Adding values is backward-compatible.
   kind: z.enum([
     "reserve",
+    "order",
+    "book",
+    "shop",
+    "quote",
+    "contact",
     "call",
     "directions",
-    "order",
     "menu",
     "website",
     "custom",
@@ -99,7 +106,17 @@ export const WhyLoveItemSchema = z.object({
 
 export const SignatureItemSchema = z.object({
   name: z.string(),
-  kind: z.enum(["dish", "drink", "experience", "vibe"]),
+  // Per-item label kicker. Widened beyond food terms so any vertical fits;
+  // i18n.signatureKind carries the localized label for each. Backward-compatible.
+  kind: z.enum([
+    "dish",
+    "drink",
+    "product",
+    "service",
+    "experience",
+    "feature",
+    "vibe",
+  ]),
   description: z.string(),
 });
 
@@ -150,6 +167,10 @@ export const SiteContentSchema = z.object({
   theme: z
     .enum(["teal", "blue", "purple", "pink", "red", "orange", "amber"])
     .default("teal"),
+  // Resolved business archetype — drives section labels, CTA verbs, and which
+  // sections render. Attached server-side at build. Defaults to "food_drink"
+  // so legacy (pre-pivot, all-hospitality) sites keep their original labels.
+  archetype: z.enum(ARCHETYPE_IDS).default("food_drink"),
   brand: z.object({
     name: z.string(),
     tagline: z.string().optional(),

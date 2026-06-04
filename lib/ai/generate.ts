@@ -1,5 +1,6 @@
 import { anthropic, ANTHROPIC_MODEL } from "@/lib/anthropic";
 import { GENERATION_SYSTEM } from "./prompts";
+import { buildArchetypeBrief } from "./archetypeGuidance";
 import {
   SiteContentSchema,
   type Analysis,
@@ -7,6 +8,7 @@ import {
 } from "./schemas";
 import { extractJson } from "./json";
 import { LANGUAGE_AI_NAMES, type Language } from "@/lib/i18n";
+import { DEFAULT_ARCHETYPE, type Archetype } from "@/lib/business/taxonomy";
 
 export interface GenerateInput {
   business: {
@@ -26,6 +28,8 @@ export interface GenerateInput {
   };
   analysis: Analysis;
   review_excerpts: string[]; // verbatim snippets the model may quote for testimonials
+  /** Resolved business archetype, steers voice + vocabulary + sections. */
+  archetype?: Archetype;
   /** Output language for all user-facing copy. Defaults to English. */
   language?: Language;
 }
@@ -35,6 +39,9 @@ function buildUserMessage(input: GenerateInput): string {
   return [
     "# Output language",
     `Write ALL user-facing copy in ${LANGUAGE_AI_NAMES[lang]}. This includes: hero.eyebrow, hero.headline, hero.subheadline, why_love.title + why_love.body, atmosphere.copy, signature.description, best_for.occasion + best_for.why, faq.question + faq.answer, final_cta.headline + final_cta.body, brand.tagline, attribution. EXCEPTIONS — keep in their ORIGINAL language without translating: brand.name (proper noun), testimonials.text (verbatim from reviews), signature.name (verbatim dish/drink names from reviews), atmosphere.labels (use whatever language matches the analysis input).`,
+    "",
+    "# Business archetype",
+    buildArchetypeBrief(input.archetype ?? DEFAULT_ARCHETYPE),
     "",
     "# Business",
     JSON.stringify(input.business, null, 2),

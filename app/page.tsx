@@ -40,7 +40,7 @@ export default async function LandingPage() {
                   icon={<Sparkles size={14} />}
                   uppercase
                 >
-                  For restaurants, bars & cafés
+                  For local businesses
                 </PillBadge>
                 <h1 className="mt-6 text-5xl sm:text-6xl leading-[1.02] font-serif">
                   Turn your Google reviews into a website your customers{" "}
@@ -52,9 +52,9 @@ export default async function LandingPage() {
                   </span>
                 </h1>
                 <p className="mt-6 text-lg text-[oklch(0.40_0.02_265)] max-w-xl">
-                  Maponim reads what guests say about you and builds a one-page
-                  website that shows why they keep coming back. Beautiful,
-                  mobile, ready in minutes.
+                  Maponim reads what customers say about you and builds a
+                  one-page website that shows why they keep coming back.
+                  Beautiful, mobile, ready in minutes.
                 </p>
                 <div className="mt-9 flex flex-wrap items-center gap-5">
                   <Link
@@ -197,7 +197,7 @@ export default async function LandingPage() {
 const FAQS = [
   {
     q: "What does Maponim actually do?",
-    a: "We turn your Google reviews into a one-page website for your restaurant, bar, or café. Paste your Google Maps link, we'll build it in about a minute, no design or code needed.",
+    a: "We turn your Google reviews into a one-page website for your business. Paste your Google Maps link, we'll build it in about a minute, no design or code needed.",
   },
   {
     q: "How long does it take to create a site?",
@@ -231,14 +231,14 @@ const FAQS = [
 
 const STEPS = [
   {
-    title: "Find your place",
+    title: "Find your business",
     body: "Paste your Google Maps link or search for your business. We grab the public info — name, hours, phone.",
     icon: <MapPin size={20} />,
     tint: "teal" as const,
   },
   {
     title: "We read the reviews",
-    body: "AI extracts what guests love: vibe, signature dishes, best occasions, and what to be careful of.",
+    body: "AI extracts what customers love: your strengths, standout offerings, the moments you're best for, and what to be careful of.",
     icon: <Sparkles size={20} />,
     tint: "violet" as const,
   },

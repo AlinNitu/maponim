@@ -85,7 +85,7 @@ export function SearchStep({
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="myrestaurant"
+            placeholder="mybusiness"
             className="field !pl-10 !py-3 text-base"
             autoComplete="off"
             spellCheck={false}

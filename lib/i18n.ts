@@ -51,7 +51,10 @@ interface Strings {
   signatureKind: {
     dish: string;
     drink: string;
+    product: string;
+    service: string;
     experience: string;
+    feature: string;
     vibe: string;
   };
   ctas: {
@@ -70,12 +73,12 @@ interface Strings {
 
 const EN: Strings = {
   sections: {
-    whyLove: { eyebrow: "What guests say", title: "Why people love us" },
-    atmosphere: { eyebrow: "The room", title: "Atmosphere" },
-    gallery: { eyebrow: "Inside the room", title: "Gallery" },
+    whyLove: { eyebrow: "What customers say", title: "Why people love us" },
+    atmosphere: { eyebrow: "The space", title: "Atmosphere" },
+    gallery: { eyebrow: "Take a look", title: "Gallery" },
     signature: { eyebrow: "Don't miss", title: "Signature experiences" },
     bestFor: { eyebrow: "When to visit", title: "Best for" },
-    testimonials: { eyebrow: "From real guests", title: "What they say" },
+    testimonials: { eyebrow: "From real customers", title: "What they say" },
     practical: { eyebrow: "Plan your visit", title: "Practical info" },
     faq: { eyebrow: "Good to know", title: "Frequently asked" },
   },
@@ -94,12 +97,15 @@ const EN: Strings = {
     seeMorePhotos: "See more photos",
   },
   testimonials: {
-    anonymousAuthor: "A guest",
+    anonymousAuthor: "A customer",
   },
   signatureKind: {
     dish: "Dish",
     drink: "Drink",
+    product: "Product",
+    service: "Service",
     experience: "Experience",
+    feature: "Feature",
     vibe: "Vibe",
   },
   ctas: {
@@ -120,7 +126,7 @@ const ES: Strings = {
   sections: {
     whyLove: { eyebrow: "Lo que dicen los clientes", title: "Por qué nos quieren" },
     atmosphere: { eyebrow: "El espacio", title: "Ambiente" },
-    gallery: { eyebrow: "Por dentro", title: "Galería" },
+    gallery: { eyebrow: "Echa un vistazo", title: "Galería" },
     signature: { eyebrow: "No te lo pierdas", title: "Experiencias destacadas" },
     bestFor: { eyebrow: "Cuándo visitarnos", title: "Ideal para" },
     testimonials: { eyebrow: "De clientes reales", title: "Lo que dicen" },
@@ -147,7 +153,10 @@ const ES: Strings = {
   signatureKind: {
     dish: "Plato",
     drink: "Bebida",
+    product: "Producto",
+    service: "Servicio",
     experience: "Experiencia",
+    feature: "Destacado",
     vibe: "Ambiente",
   },
   ctas: {

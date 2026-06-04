@@ -24,7 +24,7 @@ export default function LoginPage() {
             </div>
             <h1 className="text-3xl font-serif mb-2">Sign in to Maponim</h1>
             <p className="text-[oklch(0.45_0.02_265)] mb-6">
-              Build a beautiful website for your restaurant in minutes. No
+              Build a beautiful website for your business in minutes. No
               credit card needed.
             </p>
             <LoginForm />

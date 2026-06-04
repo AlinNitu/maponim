@@ -10,6 +10,13 @@ import { places } from "@/lib/places";
 import { fetchAndStorePhotos, type StoredPhotoSet } from "@/lib/places/photos";
 import { generateAndAttachCinemagraph } from "@/lib/media/cinemagraph";
 import { cinemagraphEnabled } from "@/lib/media/flags";
+import {
+  resolveArchetype,
+  getArchetype,
+  ARCHETYPE_IDS,
+  type Archetype,
+} from "@/lib/business/taxonomy";
+import { resolveCta, type AvailableLinks } from "@/lib/business/cta";
 import { ANTHROPIC_MODEL } from "@/lib/anthropic";
 import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
 import { checkBuildLimit, rateLimitMessage } from "@/lib/ratelimit";
@@ -90,6 +97,16 @@ export async function POST(
 
   const social = (biz.social ?? {}) as Record<string, string>;
 
+  // Business archetype: prefer the value chosen/detected at create time (stored
+  // in social), else resolve from the free-text category for legacy businesses.
+  // Drives the AI vocabulary, section labels/visibility, and CTA verbs.
+  const storedArchetype = social.archetype;
+  const archetype: Archetype =
+    storedArchetype &&
+    (ARCHETYPE_IDS as readonly string[]).includes(storedArchetype)
+      ? (storedArchetype as Archetype)
+      : resolveArchetype({ category: biz.category });
+
   try {
     // 1) Review analysis (depends only on reviews + profile).
     const analysis = await analyzeReviews({
@@ -104,6 +121,7 @@ export async function POST(
         rating: r.rating ?? undefined,
         author: r.author ?? undefined,
       })),
+      archetype,
       language,
     });
 
@@ -143,6 +161,7 @@ export async function POST(
       },
       analysis,
       review_excerpts: excerpts,
+      archetype,
       language,
     });
 
@@ -180,31 +199,45 @@ export async function POST(
         ? { value: ratingValue, count: ratingCount, source: "Google" }
         : undefined;
 
-    const reserveHref =
-      social.reservation ||
-      social.google_maps ||
-      (biz.phone ? `tel:${biz.phone.replace(/\s+/g, "")}` : undefined) ||
-      undefined;
-    const primaryCta = reserveHref
-      ? { label: t.ctas.reserveATable, href: reserveHref, kind: "reserve" as const }
-      : undefined;
-
-    const orderCta = social.order
-      ? { label: t.ctas.orderOnline, href: social.order, kind: "order" as const }
-      : undefined;
-
     const directionsHref = buildDirectionsHref({
       placeId: biz.google_place_id,
       name: biz.name,
       address: biz.address,
     });
-    const secondaryCta = directionsHref
-      ? {
-          label: t.ctas.getDirections,
-          href: directionsHref,
-          kind: "directions" as const,
-        }
-      : undefined;
+
+    // Archetype-driven hero CTAs, resolved against the links this business has.
+    // The archetype decides the verb/label (e.g. "Get a free quote"); we pick
+    // the best matching href from the available links.
+    const links: AvailableLinks = {
+      reservation: social.reservation || undefined,
+      order: social.order || undefined,
+      website: biz.website ?? undefined,
+      googleMaps: social.google_maps || undefined,
+      phone: biz.phone ?? undefined,
+      directions: directionsHref,
+    };
+    const archetypeDef = getArchetype(archetype);
+    const primaryCta = resolveCta(archetypeDef.primaryCta, links, language);
+    const secondaryCandidate = resolveCta(
+      archetypeDef.secondaryCta,
+      links,
+      language,
+    );
+    const secondaryCta =
+      secondaryCandidate && secondaryCandidate.href !== primaryCta?.href
+        ? secondaryCandidate
+        : undefined;
+
+    // Optional order/shop button when a dedicated order link exists and it isn't
+    // already the primary action (preserves the food "reserve + order" pair).
+    const orderCta =
+      social.order && social.order !== primaryCta?.href
+        ? {
+            label: t.ctas.orderOnline,
+            href: social.order,
+            kind: "order" as const,
+          }
+        : undefined;
 
     // Owner-supplied social URLs (from businesses.social JSONB). Only include
     // the field if a URL was provided so the renderer can hide empty rows.
@@ -221,6 +254,7 @@ export async function POST(
       ...content,
       language,
       theme,
+      archetype,
       hero: {
         ...content.hero,
         image: photos.hero,
