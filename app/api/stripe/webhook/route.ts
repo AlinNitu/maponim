@@ -1,29 +1,12 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { stripe, isStripeTestMode, tierForPriceId } from "@/lib/stripe";
-import type { Tier } from "@/lib/billing";
+import { stripe, isStripeTestMode } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertEnv } from "@/lib/utils";
+import { reconcileByCustomerId } from "@/lib/billing-sync";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-// Rank tiers for "best wins" reconciliation when a customer has multiple
-// active subscriptions. Higher number = better.
-const TIER_RANK: Record<Tier, number> = { free: 0, pro: 1, agency: 2 };
-
-function tierForSub(sub: Stripe.Subscription): Tier {
-  const priceId = sub.items?.data?.[0]?.price?.id;
-  if (!priceId) return "pro";
-  const matched = tierForPriceId(priceId);
-  if (!matched) {
-    console.warn(
-      `[webhook] price ${priceId} did not match any STRIPE_PRICE_* env var — defaulting to pro. Check STRIPE_PRICE_AGENCY_MONTHLY/YEARLY are set.`,
-    );
-    return "pro";
-  }
-  return matched;
-}
 
 export async function POST(request: Request) {
   const sig = request.headers.get("stripe-signature");
@@ -55,25 +38,22 @@ export async function POST(request: Request) {
           break;
         }
         if (!session.customer || typeof session.customer !== "string") break;
-        await reconcileCustomer(admin, session.customer);
+        await reconcileByCustomerId(session.customer);
         break;
       }
 
       case "customer.subscription.created":
       case "customer.subscription.updated": {
         const subscription = event.data.object as Stripe.Subscription;
-        // Domain subs are tracked on the `domains` table — don't touch tier.
         if (subscription.metadata?.type === "domain") break;
-        const customerId = subscription.customer as string;
-        await reconcileCustomer(admin, customerId);
+        await reconcileByCustomerId(subscription.customer as string);
         break;
       }
 
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
         if (subscription.metadata?.type === "domain") break;
-        const customerId = subscription.customer as string;
-        await reconcileCustomer(admin, customerId);
+        await reconcileByCustomerId(subscription.customer as string);
         break;
       }
 
@@ -90,97 +70,6 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ received: true });
-}
-
-// Re-fetch all of a customer's subscriptions and set their profile to reflect
-// the BEST active non-domain sub. This makes the webhook resilient to:
-//   - duplicate active subs (picks highest tier, then newest)
-//   - events arriving out of order
-//   - .updated events from a dying/cancelling sub overwriting a healthy one
-async function reconcileCustomer(
-  admin: ReturnType<typeof createAdminClient>,
-  customerId: string,
-): Promise<void> {
-  const all = await stripe().subscriptions.list({
-    customer: customerId,
-    status: "all",
-    limit: 50,
-  });
-
-  const candidates = all.data.filter(
-    (s) =>
-      (s.status === "active" || s.status === "trialing") &&
-      s.metadata?.type !== "domain",
-  );
-
-  // Pick the best: highest tier wins; ties broken by newest created_at.
-  let chosen: Stripe.Subscription | null = null;
-  let chosenTier: Tier = "free";
-  for (const s of candidates) {
-    const t = tierForSub(s);
-    if (
-      !chosen ||
-      TIER_RANK[t] > TIER_RANK[chosenTier] ||
-      (TIER_RANK[t] === TIER_RANK[chosenTier] && s.created > chosen.created)
-    ) {
-      chosen = s;
-      chosenTier = t;
-    }
-  }
-
-  if (chosen) {
-    console.log(
-      `[webhook] reconcile customer ${customerId} → tier=${chosenTier} sub=${chosen.id}`,
-    );
-    const { error } = await admin
-      .from("profiles")
-      .update({
-        tier: chosenTier,
-        stripe_customer_id: customerId,
-        stripe_subscription_id: chosen.id,
-        subscription_status: chosen.status,
-        current_period_end: getPeriodEnd(chosen),
-      })
-      .eq("stripe_customer_id", customerId);
-    if (error) {
-      console.error(
-        `[webhook] reconcile UPDATE FAILED for customer ${customerId} → tier=${chosenTier}: ${error.message}`,
-      );
-    }
-  } else {
-    console.log(
-      `[webhook] reconcile customer ${customerId} → no active subs, demoting to free`,
-    );
-    const { error } = await admin
-      .from("profiles")
-      .update({
-        tier: "free",
-        stripe_subscription_id: null,
-        subscription_status: "canceled",
-        current_period_end: null,
-      })
-      .eq("stripe_customer_id", customerId);
-    if (error) {
-      console.error(
-        `[webhook] reconcile DEMOTE FAILED for customer ${customerId}: ${error.message}`,
-      );
-    }
-  }
-}
-
-function getPeriodEnd(subscription: Stripe.Subscription): string | null {
-  const direct = (subscription as { current_period_end?: number })
-    .current_period_end;
-  if (typeof direct === "number") {
-    return new Date(direct * 1000).toISOString();
-  }
-  const item = subscription.items?.data?.[0] as
-    | { current_period_end?: number }
-    | undefined;
-  if (item && typeof item.current_period_end === "number") {
-    return new Date(item.current_period_end * 1000).toISOString();
-  }
-  return null;
 }
 
 // ---------- Domain purchase (unchanged) ----------

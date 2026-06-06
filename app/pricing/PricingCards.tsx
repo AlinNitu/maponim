@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, X, Loader2 } from "lucide-react";
 import { PillBadge } from "@/components/ui/PillBadge";
 import type { Tier } from "@/lib/billing";
 
@@ -59,6 +59,14 @@ const FREE_FEATURES = [
   "Publish to maponim.com/s/your-slug",
 ];
 
+interface PreviewData {
+  amount_due_cents: number;
+  currency: string;
+  next_billing_at: string | null;
+  new_tier: PaidTier;
+  new_plan: Plan;
+}
+
 export function PricingCards({
   signedIn,
   currentTier,
@@ -70,12 +78,50 @@ export function PricingCards({
   const [plan, setPlan] = useState<Plan>("yearly");
   const [loading, setLoading] = useState<PaidTier | "manage" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PreviewData | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
-  async function upgrade(tier: PaidTier) {
+  async function startUpgrade(tier: PaidTier) {
     if (!signedIn) {
       router.push("/login");
       return;
     }
+    setLoading(tier);
+    setError(null);
+
+    try {
+      // Ask the server for a proration preview first. If the user has no
+      // active sub (or no Stripe customer), skip straight to checkout.
+      const res = await fetch("/api/stripe/preview-upgrade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan, tier }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = (await res.json()) as
+        | { kind: "new_customer" }
+        | { kind: "same_plan" }
+        | ({ kind: "upgrade" } & PreviewData);
+
+      if (data.kind === "new_customer") {
+        await checkout(tier);
+        return;
+      }
+      if (data.kind === "same_plan") {
+        setError("You're already on this plan.");
+        setLoading(null);
+        return;
+      }
+      // Show the modal — user has to confirm the prorated charge.
+      setPreview(data);
+      setLoading(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not preview upgrade");
+      setLoading(null);
+    }
+  }
+
+  async function checkout(tier: PaidTier) {
     setLoading(tier);
     setError(null);
     try {
@@ -90,6 +136,25 @@ export function PricingCards({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upgrade failed");
       setLoading(null);
+    }
+  }
+
+  async function confirmUpgrade() {
+    if (!preview) return;
+    setConfirming(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: preview.new_plan, tier: preview.new_tier }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const { url } = (await res.json()) as { url: string };
+      window.location.href = url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upgrade failed");
+      setConfirming(false);
     }
   }
 
@@ -151,7 +216,7 @@ export function PricingCards({
             signedIn={signedIn}
             loading={loading === t.id}
             disabled={loading !== null}
-            onUpgrade={() => upgrade(t.id)}
+            onUpgrade={() => startUpgrade(t.id)}
             onManage={manage}
             managing={loading === "manage"}
           />
@@ -161,6 +226,154 @@ export function PricingCards({
       {error && (
         <p className="mt-6 text-sm text-red-700 text-center">{error}</p>
       )}
+
+      {preview && (
+        <UpgradeConfirmModal
+          preview={preview}
+          confirming={confirming}
+          onCancel={() => setPreview(null)}
+          onConfirm={confirmUpgrade}
+        />
+      )}
+    </div>
+  );
+}
+
+function formatCurrency(cents: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency.toUpperCase(),
+  }).format(cents / 100);
+}
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(iso));
+}
+
+function tierDef(tier: PaidTier): PaidTierDef {
+  const t = TIERS.find((x) => x.id === tier);
+  if (!t) throw new Error("unknown tier");
+  return t;
+}
+
+function UpgradeConfirmModal({
+  preview,
+  confirming,
+  onCancel,
+  onConfirm,
+}: {
+  preview: PreviewData;
+  confirming: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const tier = tierDef(preview.new_tier);
+  const newRate = preview.new_plan === "monthly" ? tier.monthly : tier.yearly;
+  const cadence = preview.new_plan === "monthly" ? "month" : "year";
+  const nextBilling = formatDate(preview.next_billing_at);
+  const amountToday = formatCurrency(preview.amount_due_cents, preview.currency);
+  const goingFree = preview.amount_due_cents <= 0;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upgrade-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
+      {/* Backdrop */}
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onCancel}
+        disabled={confirming}
+        className="absolute inset-0 bg-[oklch(0.20_0.04_265/0.45)] backdrop-blur-sm cursor-default disabled:cursor-wait"
+      />
+
+      {/* Card */}
+      <div className="relative card max-w-md w-full !p-7">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={confirming}
+          aria-label="Close dialog"
+          className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-[oklch(0.50_0.02_265)] hover:bg-[oklch(0.96_0.012_280)] disabled:opacity-50"
+        >
+          <X size={16} />
+        </button>
+
+        <h2 id="upgrade-title" className="font-serif text-2xl mb-2">
+          Upgrade to {tier.name}
+        </h2>
+        <p className="text-sm text-[oklch(0.50_0.02_265)] mb-6">
+          {goingFree
+            ? "Your subscription will be updated immediately. No charge today."
+            : "Your subscription will switch immediately and your card on file will be charged the prorated difference."}
+        </p>
+
+        {/* Today's charge */}
+        <div className="rounded-2xl border border-[var(--color-line)] p-5 mb-4 bg-[oklch(0.98_0.012_280)]">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm text-[oklch(0.45_0.02_265)]">
+              Due today
+            </span>
+            <span className="font-serif text-3xl">{amountToday}</span>
+          </div>
+          <p className="mt-1 text-xs text-[oklch(0.50_0.02_265)]">
+            Prorated for the time left in your current billing period.
+          </p>
+        </div>
+
+        {/* Then... */}
+        <div className="rounded-2xl border border-[var(--color-line)] p-5 mb-6">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm text-[oklch(0.45_0.02_265)]">
+              Then
+            </span>
+            <span className="font-medium">
+              ${newRate} / {cadence}
+            </span>
+          </div>
+          {nextBilling && (
+            <p className="mt-1 text-xs text-[oklch(0.50_0.02_265)]">
+              Starting {nextBilling}. Cancel anytime.
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={confirming}
+            className="btn btn-ghost flex-1"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={confirming}
+            className="btn btn-gradient flex-1"
+          >
+            {confirming ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Charging…
+              </>
+            ) : goingFree ? (
+              `Confirm upgrade`
+            ) : (
+              `Confirm and pay ${amountToday}`
+            )}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

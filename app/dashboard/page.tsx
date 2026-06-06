@@ -17,6 +17,7 @@ import { PillBadge } from "@/components/ui/PillBadge";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { requireUser } from "@/lib/auth";
 import { getCurrentUserTier, getTierConfig, isPaidTier } from "@/lib/billing";
+import { reconcileByUserId } from "@/lib/billing-sync";
 import { ManageSubscriptionButton } from "./ManageSubscriptionButton";
 import { RefreshSubscriptionButton } from "./RefreshSubscriptionButton";
 import { SiteCardMenu } from "./SiteCardMenu";
@@ -28,6 +29,17 @@ export default async function DashboardPage({
 }) {
   const { supabase, user } = await requireUser();
   const { upgraded } = await searchParams;
+
+  // Defense in depth: when the user lands here from a Stripe success URL
+  // (?upgraded=pro/agency), reconcile their tier against Stripe BEFORE
+  // reading it from the DB. Handles the inherent race between Stripe's
+  // redirect and the webhook delivering events, AND failure modes where
+  // the webhook isn't running at all (deployment lag, signing-secret
+  // mismatch, etc). On every other dashboard load we skip this to avoid
+  // adding a Stripe API call to a hot path.
+  if (upgraded) {
+    await reconcileByUserId(user.id);
+  }
 
   const [businessesResult, tier] = await Promise.all([
     supabase

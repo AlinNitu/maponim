@@ -127,10 +127,23 @@ export async function POST(request: Request) {
         { status: 500 },
       );
     }
+    // If the user is switching between monthly and yearly billing, we MUST
+    // reset the billing cycle anchor to today. Without this, Stripe keeps
+    // the original anchor (e.g. one year out for a yearly→monthly switch),
+    // which means a brand-new annual subscriber who switches intervals
+    // gets the new tier for free until their old anchor date. With
+    // anchor=now, Stripe immediately prorates correctly and starts billing
+    // on the new interval.
+    const currentInterval = keep.items.data[0]?.price?.recurring?.interval;
+    const newInterval = parsed.data.plan === "monthly" ? "month" : "year";
+    const intervalChanged =
+      Boolean(currentInterval) && currentInterval !== newInterval;
+
     await stripe().subscriptions.update(keep.id, {
       items: [{ id: itemId, price: priceId }],
       proration_behavior: "always_invoice",
       metadata: { user_id: user.id },
+      ...(intervalChanged && { billing_cycle_anchor: "now" as const }),
     });
   }
 
