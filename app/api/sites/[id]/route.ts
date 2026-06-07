@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import { SiteContentSchema } from "@/lib/ai/schemas";
 
 export const runtime = "nodejs";
@@ -41,6 +42,6 @@ export async function PATCH(
     })
     .eq("id", id);
 
-  if (error) return new NextResponse(error.message, { status: 500 });
+  if (error) return serverError("sites:patch", error);
   return new NextResponse(null, { status: 204 });
 }

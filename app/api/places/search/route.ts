@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { places } from "@/lib/places";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -14,9 +15,6 @@ export async function POST(request: Request) {
     const results = await places.search(query);
     return NextResponse.json({ results: results.slice(0, 8) });
   } catch (err) {
-    return new NextResponse(
-      err instanceof Error ? err.message : "Search failed",
-      { status: 500 },
-    );
+    return serverError("places:search", err, "Search failed. Please try again.");
   }
 }

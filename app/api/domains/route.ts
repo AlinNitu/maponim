@@ -3,6 +3,7 @@
 
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,7 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return new NextResponse(error.message, { status: 500 });
+    return serverError("domains:list", error, "Could not load domains.");
   }
 
   return NextResponse.json({ domains: data ?? [] });

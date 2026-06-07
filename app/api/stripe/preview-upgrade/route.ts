@@ -150,10 +150,9 @@ export async function POST(request: Request) {
   if (!preview) {
     const msg = lastErr instanceof Error ? lastErr.message : String(lastErr);
     console.error("[preview-upgrade] all Stripe preview attempts failed:", msg);
-    return new NextResponse(
-      `Could not preview the upgrade: ${msg}`,
-      { status: 500 },
-    );
+    return new NextResponse("Could not preview the upgrade. Please try again.", {
+      status: 500,
+    });
   }
 
   // current_period_end can live on the subscription or the first item

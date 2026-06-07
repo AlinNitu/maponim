@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
@@ -55,9 +56,7 @@ export async function POST(request: Request) {
     .eq("sites.businesses.user_id", user.id)
     .in("status", ["active", "provisioning"]);
   if (countErr) {
-    return new NextResponse(`Could not check domain quota: ${countErr.message}`, {
-      status: 500,
-    });
+    return serverError("domains:quota-check", countErr, "Could not check domain quota.");
   }
   if ((activeCount ?? 0) >= cfg.domains) {
     const upgradePath = tier === "pro" ? "Agency" : null;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -48,6 +49,6 @@ export async function POST(
     .select("id, status")
     .single();
 
-  if (error) return new NextResponse(error.message, { status: 500 });
+  if (error) return serverError("sites:publish", error);
   return NextResponse.json(data);
 }

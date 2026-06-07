@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { places } from "@/lib/places";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -14,9 +15,6 @@ export async function POST(request: Request) {
     const details = await places.details(placeId);
     return NextResponse.json(details);
   } catch (err) {
-    return new NextResponse(
-      err instanceof Error ? err.message : "Details failed",
-      { status: 500 },
-    );
+    return serverError("places:details", err, "Lookup failed. Please try again.");
   }
 }

@@ -3,6 +3,7 @@
 
 import { NextResponse, after } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import { analyzeReviews } from "@/lib/ai/analyze";
 import { generateSiteContent } from "@/lib/ai/generate";
 import type { SiteContent } from "@/lib/ai/schemas";
@@ -134,7 +135,7 @@ export async function POST(
         payload: analysis,
       });
     if (analysisInsertError) {
-      return new NextResponse(analysisInsertError.message, { status: 500 });
+      return serverError("build:analysis-insert", analysisInsertError);
     }
 
     // 2) Site content + photos in parallel.
@@ -287,7 +288,7 @@ export async function POST(
         .eq("id", existing.id)
         .select("id, slug")
         .single();
-      if (error) return new NextResponse(error.message, { status: 500 });
+      if (error) return serverError("build:site-upsert", error);
       siteRow = data!;
     } else {
       const { data, error } = await supabase
@@ -300,7 +301,7 @@ export async function POST(
         })
         .select("id, slug")
         .single();
-      if (error) return new NextResponse(error.message, { status: 500 });
+      if (error) return serverError("build:site-upsert", error);
       siteRow = data!;
     }
 
@@ -320,9 +321,6 @@ export async function POST(
 
     return NextResponse.json(siteRow);
   } catch (err) {
-    return new NextResponse(
-      err instanceof Error ? err.message : "Build failed",
-      { status: 500 },
-    );
+    return serverError("build", err, "Build failed. Please try again.");
   }
 }
