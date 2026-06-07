@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
@@ -83,9 +84,7 @@ export async function POST(request: Request) {
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
   if (countError) {
-    return new NextResponse(`Could not check site quota: ${countError.message}`, {
-      status: 500,
-    });
+    return serverError("businesses:quota-check", countError, "Could not check site quota.");
   }
   if ((currentCount ?? 0) >= cfg.sites) {
     const upgradePath =
@@ -104,10 +103,7 @@ export async function POST(request: Request) {
   try {
     slug = await findFreeSlug(baseSlug);
   } catch (err) {
-    return new NextResponse(
-      err instanceof Error ? err.message : "Slug allocation failed",
-      { status: 500 },
-    );
+    return serverError("businesses:slug-alloc", err, "Could not create the site. Please try again.");
   }
 
   const social: Record<string, string> = {};
@@ -160,7 +156,7 @@ export async function POST(request: Request) {
   }
 
   if (!biz) {
-    return new NextResponse(lastError?.message ?? "Insert failed", { status: 500 });
+    return serverError("businesses:insert", lastError, "Could not create the site. Please try again.");
   }
 
   if (body.importedReviews.length > 0) {

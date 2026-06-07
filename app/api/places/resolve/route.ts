@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import { places } from "@/lib/places";
 import { resolveGoogleMapsUrl } from "@/lib/places/resolveUrl";
 import { getCurrentUserTier } from "@/lib/billing";
@@ -55,9 +56,6 @@ export async function POST(request: Request) {
     const details = await places.details(results[0].id);
     return NextResponse.json(details);
   } catch (err) {
-    return new NextResponse(
-      err instanceof Error ? err.message : "Lookup failed",
-      { status: 500 },
-    );
+    return serverError("places:resolve", err, "Lookup failed. Please try again.");
   }
 }

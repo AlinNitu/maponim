@@ -7,6 +7,7 @@
 
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -69,9 +70,7 @@ export async function DELETE(
   // of the rest.
   const { error } = await supabase.from("businesses").delete().eq("id", id);
   if (error) {
-    return new NextResponse(`Could not delete site: ${error.message}`, {
-      status: 500,
-    });
+    return serverError("businesses:delete", error, "Could not delete site. Please try again.");
   }
 
   return new NextResponse(null, { status: 204 });

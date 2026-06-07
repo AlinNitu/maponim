@@ -4,6 +4,7 @@
 
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import {
   removeDomainFromProject,
   getProjectDomainConfig,
@@ -106,6 +107,6 @@ export async function DELETE(
   }
 
   const { error } = await supabase.from("domains").delete().eq("id", domain.id);
-  if (error) return new NextResponse(error.message, { status: 500 });
+  if (error) return serverError("domains:delete", error, "Could not disconnect the domain.");
   return new NextResponse(null, { status: 204 });
 }

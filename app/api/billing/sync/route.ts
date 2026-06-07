@@ -4,6 +4,7 @@
 
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { serverError } from "@/lib/http";
 import { reconcileByUserId } from "@/lib/billing-sync";
 
 export const runtime = "nodejs";
@@ -12,9 +13,7 @@ export async function POST() {
   const { user } = await requireUser();
   const result = await reconcileByUserId(user.id);
   if (result.error) {
-    return new NextResponse(`Profile update failed: ${result.error}`, {
-      status: 500,
-    });
+    return serverError("billing:sync", result.error, "Could not sync billing status. Please try again.");
   }
   return NextResponse.json({
     tier: result.tier,
