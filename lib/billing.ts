@@ -15,6 +15,10 @@ export interface TierConfig {
   buildsPerDay: number;
   /** Max Google Places resolves per rolling hour. */
   resolvesPerHour: number;
+  /** Max raw Google Places lookups (search/details endpoints) per rolling hour. */
+  placeLookupsPerHour: number;
+  /** Max domain availability searches (each fans out to ~13 Vercel calls) per rolling hour. */
+  domainSearchesPerHour: number;
   /** Max custom domains the user can have active at once. */
   domains: number;
   /** True if the Maponim watermark should be rendered on the published site. */
@@ -31,6 +35,8 @@ const CONFIG: Record<Tier, TierConfig> = {
     buildsPerHour: 3,
     buildsPerDay: 5,
     resolvesPerHour: 20,
+    placeLookupsPerHour: 40,
+    domainSearchesPerHour: 40,
     domains: 0,
     watermark: true,
     cinemagraph: false,
@@ -41,6 +47,8 @@ const CONFIG: Record<Tier, TierConfig> = {
     buildsPerHour: 10,
     buildsPerDay: 30,
     resolvesPerHour: 60,
+    placeLookupsPerHour: 120,
+    domainSearchesPerHour: 150,
     domains: 1,
     watermark: false,
     cinemagraph: true,
@@ -51,6 +59,8 @@ const CONFIG: Record<Tier, TierConfig> = {
     buildsPerHour: 30,
     buildsPerDay: 100,
     resolvesPerHour: 200,
+    placeLookupsPerHour: 400,
+    domainSearchesPerHour: 400,
     domains: 5,
     watermark: false,
     cinemagraph: true,

@@ -21,6 +21,21 @@ const ALLOWED_HOSTS = new Set([
 
 const SHORT_HOSTS = new Set(["maps.app.goo.gl", "goo.gl"]);
 
+// Max redirect hops to follow when expanding a short link. Real Google short
+// links resolve in 1–2 hops; anything longer is suspicious.
+const MAX_REDIRECTS = 5;
+
+// SSRF guard: only ever fetch/follow to Google-controlled hosts. Because this
+// allowlist is exact-match on hostnames (plus google.com subdomains), raw IP
+// literals — including private/internal ranges — can never pass, so a malicious
+// redirect chain can't be used to reach internal services.
+function hostIsAllowed(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  if (ALLOWED_HOSTS.has(h)) return true;
+  // The shortener can bounce through other Google subdomains (consent, www…).
+  return h === "google.com" || h.endsWith(".google.com");
+}
+
 export async function resolveGoogleMapsUrl(input: string): Promise<ResolvedUrl> {
   let url: URL;
   try {
@@ -88,27 +103,65 @@ export async function resolveGoogleMapsUrl(input: string): Promise<ResolvedUrl> 
   };
 }
 
-async function followRedirect(url: URL): Promise<URL> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(url.toString(), {
-      redirect: "follow",
-      signal: controller.signal,
-      headers: {
-        // curl-style UA gets a clean HTTP 302 to /maps/place/...
-        // Desktop-browser UAs are served a JS interstitial with no Location header.
-        "User-Agent": "curl/8.0",
-        Accept: "text/html,*/*",
-      },
-    });
-    return new URL(res.url);
-  } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new Error("That short link took too long to open. Try again or paste the full URL.");
+// Expand a short link by following redirects MANUALLY, validating the host of
+// every hop against the Google-only allowlist before making the next request.
+// (We can't use redirect: "follow" — that would let an unexpected redirect
+// chain reach an arbitrary/internal host before we ever see the final URL.)
+async function followRedirect(start: URL): Promise<URL> {
+  let current = start;
+
+  for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    let res: Response;
+    try {
+      res = await fetch(current.toString(), {
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          // curl-style UA gets a clean HTTP 302 to /maps/place/...
+          // Desktop-browser UAs are served a JS interstitial with no Location header.
+          "User-Agent": "curl/8.0",
+          Accept: "text/html,*/*",
+        },
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        throw new Error("That short link took too long to open. Try again or paste the full URL.");
+      }
+      throw new Error("Couldn't open that short link. Paste it again or try the full URL.");
+    } finally {
+      clearTimeout(timeout);
     }
-    throw new Error("Couldn't open that short link. Paste it again or try the full URL.");
-  } finally {
-    clearTimeout(timeout);
+
+    // Not a redirect → this is the final URL.
+    if (res.status < 300 || res.status >= 400) {
+      return current;
+    }
+
+    const location = res.headers.get("location");
+    if (!location) return current; // redirect with no target — stop here.
+
+    let next: URL;
+    try {
+      next = new URL(location, current);
+    } catch {
+      throw new Error("Couldn't open that short link. Paste it again or try the full URL.");
+    }
+    if (next.protocol !== "https:" && next.protocol !== "http:") {
+      throw new Error("Couldn't open that short link. Paste it again or try the full URL.");
+    }
+    if (!hostIsAllowed(next.hostname)) {
+      // Redirect tried to leave Google — treat as an invalid link rather than
+      // following it (SSRF guard).
+      throw new Error(
+        "Paste a Google Maps link (maps.app.goo.gl or google.com/maps).",
+      );
+    }
+    current = next;
   }
+
+  throw new Error(
+    "That short link redirected too many times. Paste the full URL instead.",
+  );
 }

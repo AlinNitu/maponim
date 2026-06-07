@@ -7,6 +7,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { getCurrentUserTier } from "@/lib/billing";
+import { checkDomainSearchLimit, rateLimitMessage } from "@/lib/ratelimit";
 import {
   SUPPORTED_TLDS,
   isValidKeyword,
@@ -28,7 +30,18 @@ const BodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  await requireUser();
+  const { supabase, user } = await requireUser();
+
+  // Rate limit before fanning out to Vercel (each search = ~13 availability +
+  // pricing calls). Per-tier, hourly.
+  const tier = await getCurrentUserTier(supabase, user.id);
+  const rl = await checkDomainSearchLimit(user.id, tier);
+  if (!rl.success) {
+    return new NextResponse(rateLimitMessage("domain_search", rl, tier), {
+      status: 429,
+      headers: { "Retry-After": String(rl.retryAfterSeconds) },
+    });
+  }
 
   const parsed = BodySchema.safeParse(await request.json());
   if (!parsed.success) {
