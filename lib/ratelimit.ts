@@ -125,22 +125,24 @@ export async function checkBuildLimit(
   }
 }
 
-/** Check (and consume) a Google Places resolve token. Hourly only. */
-export async function checkResolveLimit(
+/**
+ * Generic single-window hourly limiter. Used by all the per-user hourly caps
+ * that consume an external/paid API (Places lookups, domain searches, URL
+ * resolves). Fails open if Redis is unreachable, like the build limiter.
+ */
+async function checkHourlyLimit(
+  prefix: string,
   userId: string,
-  tier: Tier,
+  limit: number,
 ): Promise<RateLimitResult> {
   if (!isRedisConfigured()) {
-    console.warn("[ratelimit] Upstash not configured — allowing resolve");
+    console.warn(`[ratelimit] Upstash not configured — allowing ${prefix}`);
     return pass();
   }
-  const cfg = getTierConfig(tier);
   try {
-    const result = await getLimiter(
-      "resolve:h",
-      cfg.resolvesPerHour,
-      "1 h",
-    ).limit(`user:${userId}`);
+    const result = await getLimiter(prefix, limit, "1 h").limit(
+      `user:${userId}`,
+    );
     return {
       success: result.success,
       limit: result.limit,
@@ -153,11 +155,43 @@ export async function checkResolveLimit(
     };
   } catch (err) {
     console.error(
-      "[ratelimit] resolve check failed, failing open:",
+      `[ratelimit] ${prefix} check failed, failing open:`,
       err instanceof Error ? err.message : err,
     );
     return pass();
   }
+}
+
+/** Check (and consume) a Google Places resolve token. Hourly only. */
+export async function checkResolveLimit(
+  userId: string,
+  tier: Tier,
+): Promise<RateLimitResult> {
+  return checkHourlyLimit("resolve:h", userId, getTierConfig(tier).resolvesPerHour);
+}
+
+/** Check (and consume) a raw Google Places lookup token (search/details). Hourly. */
+export async function checkPlacesLimit(
+  userId: string,
+  tier: Tier,
+): Promise<RateLimitResult> {
+  return checkHourlyLimit(
+    "places:h",
+    userId,
+    getTierConfig(tier).placeLookupsPerHour,
+  );
+}
+
+/** Check (and consume) a domain-availability search token. Hourly. */
+export async function checkDomainSearchLimit(
+  userId: string,
+  tier: Tier,
+): Promise<RateLimitResult> {
+  return checkHourlyLimit(
+    "domainsearch:h",
+    userId,
+    getTierConfig(tier).domainSearchesPerHour,
+  );
 }
 
 /** Human-friendly "try again in N minutes" / "N hours" string. */
@@ -173,12 +207,17 @@ export function formatRetry(seconds: number): string {
  * Build the user-facing 429 message including the right upgrade nudge.
  */
 export function rateLimitMessage(
-  action: "build" | "resolve",
+  action: "build" | "resolve" | "places" | "domain_search",
   result: RateLimitResult,
   tier: Tier,
 ): string {
   const wait = formatRetry(result.retryAfterSeconds);
-  const actionLabel = action === "build" ? "build" : "lookup";
+  const actionLabel =
+    action === "build"
+      ? "build"
+      : action === "domain_search"
+        ? "domain search"
+        : "lookup";
   const window =
     result.blockedBy === "day" ? "daily" : "hourly";
   const base = `You've reached your ${window} ${actionLabel} limit (${result.limit} on ${getTierConfig(tier).label}). Try again in ${wait}.`;

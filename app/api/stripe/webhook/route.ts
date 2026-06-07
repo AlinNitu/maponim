@@ -89,15 +89,28 @@ async function handleDomainPurchase(
     return;
   }
 
-  const { data: existing } = await admin
-    .from("domains")
-    .select("id")
-    .or(
-      subscriptionId
-        ? `stripe_subscription_id.eq.${subscriptionId},host.eq.${host}`
-        : `host.eq.${host}`,
-    )
-    .maybeSingle();
+  // Idempotency check: skip if this domain (by subscription or host) already
+  // exists. Use separate .eq() queries rather than a single interpolated .or()
+  // filter string — that avoids any PostgREST filter-injection risk from the
+  // Stripe-supplied metadata values (commas/parens could otherwise alter the
+  // filter), at the cost of one extra round trip in this non-hot webhook path.
+  let existing: { id: string } | null = null;
+  if (subscriptionId) {
+    const { data } = await admin
+      .from("domains")
+      .select("id")
+      .eq("stripe_subscription_id", subscriptionId)
+      .maybeSingle();
+    existing = data;
+  }
+  if (!existing) {
+    const { data } = await admin
+      .from("domains")
+      .select("id")
+      .eq("host", host)
+      .maybeSingle();
+    existing = data;
+  }
   if (existing) return;
 
   if (isStripeTestMode()) {
