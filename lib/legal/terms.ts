@@ -71,11 +71,11 @@ The Free Plan allows you to create and publish one (1) site at no cost. Sites ge
 
 ### 3b. Pro Plan
 
-The Pro Plan is offered at nineteen United States dollars ($19) per month or one hundred ninety United States dollars ($190) per year, billed in advance. The annual option represents a discount equivalent to approximately two months of service. Pro subscribers may create up to ten (10) sites, remove the Maponim watermark, and connect one (1) included Custom Domain. Pro accounts are subject to higher rate limits than the Free Plan, sufficient for ordinary single-operator or small-team use.
+The Pro Plan is offered as a paid monthly or annual subscription at the prices listed on the Maponim pricing page at the time of checkout, billed in advance. The annual option represents a discount equivalent to approximately two months of service. From time to time we may offer promotional or launch pricing at a reduced rate, in which case the price displayed at checkout will reflect the discount. Pro subscribers may create up to ten (10) sites, remove the Maponim watermark, and connect one (1) included Custom Domain. Pro accounts are subject to higher rate limits than the Free Plan, sufficient for ordinary single-operator or small-team use.
 
 ### 3c. Agency Plan
 
-The Agency Plan is offered at seventy-nine United States dollars ($79) per month or seven hundred ninety United States dollars ($790) per year, billed in advance. Agency subscribers may create up to fifty (50) sites, remove the Maponim watermark, and connect up to five (5) included Custom Domains. Agency accounts receive the highest rate limits available on the platform. Agency Plan accounts remain single-seat at this time; multi-seat team functionality may be introduced later and will be governed by additional terms when released.
+The Agency Plan is offered as a paid monthly or annual subscription at the prices listed on the Maponim pricing page at the time of checkout, billed in advance. The annual option represents a discount equivalent to approximately two months of service. From time to time we may offer promotional or launch pricing at a reduced rate, in which case the price displayed at checkout will reflect the discount. Agency subscribers may create up to fifty (50) sites, remove the Maponim watermark, and connect up to five (5) included Custom Domains. Agency accounts receive the highest rate limits available on the platform. Agency Plan accounts remain single-seat at this time; multi-seat team functionality may be introduced later and will be governed by additional terms when released.
 
 ### 3d. License Grant
 

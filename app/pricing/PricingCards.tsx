@@ -13,19 +13,31 @@ interface PaidTierDef {
   id: PaidTier;
   name: string;
   pitch: string;
+  /** Current (discounted) monthly price. */
   monthly: number;
+  /** Current (discounted) yearly price. */
   yearly: number;
+  /** Original ("full") monthly price, shown struck through. */
+  originalMonthly: number;
+  /** Original ("full") yearly price, shown struck through. */
+  originalYearly: number;
   features: string[];
   recommended?: boolean;
 }
 
+// Launch pricing — 50% off everything. Original prices kept on each tier
+// so we can render the strikethrough credibly and roll discount off later
+// by setting originalMonthly = monthly and originalYearly = yearly (or
+// removing the discount surface entirely).
 const TIERS: PaidTierDef[] = [
   {
     id: "pro",
     name: "Pro",
     pitch: "For owners shipping a single site they're proud of.",
-    monthly: 19,
-    yearly: 190,
+    monthly: 9,
+    yearly: 90,
+    originalMonthly: 19,
+    originalYearly: 190,
     features: [
       "Up to 10 sites",
       "No Maponim watermark",
@@ -39,8 +51,10 @@ const TIERS: PaidTierDef[] = [
     id: "agency",
     name: "Agency",
     pitch: "For freelancers and resellers shipping many sites.",
-    monthly: 79,
-    yearly: 790,
+    monthly: 39,
+    yearly: 390,
+    originalMonthly: 79,
+    originalYearly: 790,
     features: [
       "Up to 50 sites",
       "Everything in Pro",
@@ -50,6 +64,11 @@ const TIERS: PaidTierDef[] = [
     ],
   },
 ];
+
+/** True if a tier is currently showing a launch-period discount. */
+function isDiscounted(t: PaidTierDef): boolean {
+  return t.originalMonthly > t.monthly || t.originalYearly > t.yearly;
+}
 
 const FREE_FEATURES = [
   "1 site",
@@ -172,8 +191,24 @@ export function PricingCards({
     }
   }
 
+  // Any paid tier in launch-discount mode → show the banner.
+  const showLaunchBanner = TIERS.some(isDiscounted);
+
   return (
     <div className="max-w-5xl mx-auto">
+      {showLaunchBanner && (
+        <div className="flex justify-center mb-6">
+          <div
+            className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm text-white shadow-[0_6px_16px_oklch(0.55_0.20_290/0.25)]"
+            style={{ background: "var(--gradient-brand)" }}
+          >
+            <span aria-hidden>🎉</span>
+            <span className="font-medium">
+              Launch pricing — 50% off everything for early customers
+            </span>
+          </div>
+        </div>
+      )}
       {/* Shared monthly/yearly toggle */}
       <div className="flex justify-center mb-8">
         <div className="inline-flex gap-0.5 rounded-full border border-[var(--color-line)] p-0.5 text-sm bg-white">
@@ -428,6 +463,8 @@ function PaidCard({
 }) {
   const isYearly = plan === "yearly";
   const price = isYearly ? def.yearly : def.monthly;
+  const originalPrice = isYearly ? def.originalYearly : def.originalMonthly;
+  const discounted = originalPrice > price;
   const yearlyIfMonthly = def.monthly * 12;
   const cadence = isYearly ? "/ year" : "/ month";
   const subtext = isYearly
@@ -465,6 +502,13 @@ function PaidCard({
         />
       )}
       <div className="relative flex flex-col flex-1">
+        {discounted && (
+          <div className="absolute -top-3.5 left-0">
+            <PillBadge tone="rose" uppercase>
+              50% off
+            </PillBadge>
+          </div>
+        )}
         {def.recommended && (
           <div className="absolute -top-3.5 right-0">
             <PillBadge tone="violet" uppercase>
@@ -475,9 +519,9 @@ function PaidCard({
         <h2 className="text-2xl font-serif">{def.name}</h2>
         <p className="text-sm text-[oklch(0.50_0.02_265)] mb-4">{def.pitch}</p>
         <p className="font-serif flex items-baseline gap-2">
-          {isYearly && (
+          {discounted && (
             <span className="text-2xl text-[oklch(0.55_0.02_265)] line-through decoration-2">
-              ${yearlyIfMonthly}
+              ${originalPrice}
             </span>
           )}
           <span className="text-4xl">${price}</span>
