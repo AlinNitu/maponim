@@ -503,14 +503,14 @@ function PaidCard({
       )}
       <div className="relative flex flex-col flex-1">
         {discounted && (
-          <div className="absolute -top-3.5 left-0">
+          <div className="absolute -top-7 left-0">
             <PillBadge tone="rose" uppercase>
               50% off
             </PillBadge>
           </div>
         )}
         {def.recommended && (
-          <div className="absolute -top-3.5 right-0">
+          <div className="absolute -top-7 right-0">
             <PillBadge tone="violet" uppercase>
               Recommended
             </PillBadge>
