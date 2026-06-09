@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, User, MapPin, ShoppingCart } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { formatUsd, type DomainPriceQuote } from "@/lib/domains";
+import { COUNTRIES, isValidCountryCode } from "@/lib/countries";
 
 export interface ContactInfo {
   firstName: string;
@@ -28,7 +29,7 @@ const EMPTY: ContactInfo = {
   city: "",
   state: "",
   zip: "",
-  country: "US",
+  country: "",
 };
 
 const E164 = /^\+[1-9]\d{6,14}$/;
@@ -44,8 +45,8 @@ function validate(c: ContactInfo): string | null {
   if (!c.city.trim()) return "City is required";
   if (!c.state.trim()) return "State / region is required";
   if (!c.zip.trim()) return "ZIP / postal code is required";
-  if (!/^[A-Z]{2}$/.test(c.country))
-    return "Country must be a 2-letter ISO code (e.g. US)";
+  if (!c.country) return "Country is required";
+  if (!isValidCountryCode(c.country)) return "Please select a valid country";
   return null;
 }
 
@@ -80,10 +81,6 @@ export function ContactStep({
     setSubmitting(true);
     setError(null);
     try {
-      // NOTE: contact info is collected for UX completeness and to validate the
-      // form shape. It is NOT yet passed through to the webhook. Live-mode
-      // wiring (passing contact info into lib/vercel.ts buyDomain) is a
-      // follow-up task — see lib/vercel.ts TODO(live mode).
       const res = await fetch("/api/domains/purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -91,6 +88,7 @@ export function ContactStep({
           site_id: siteId,
           host: choice.host,
           expected_price_cents: choice.retailCents,
+          contact,
         }),
       });
       if (!res.ok) throw new Error(await res.text());
@@ -229,15 +227,28 @@ export function ContactStep({
               required
               autoComplete="postal-code"
             />
-            <Field
-              label="Country"
-              hint="2-letter ISO code, e.g. US, CA, GB"
-              value={contact.country}
-              onChange={(v) => update("country", v.toUpperCase())}
-              required
-              autoComplete="country"
-              maxLength={2}
-            />
+            <div>
+              <label className="label">
+                Country
+                <span className="text-[var(--color-ember)] ml-0.5">*</span>
+              </label>
+              <select
+                value={contact.country}
+                onChange={(e) => update("country", e.target.value)}
+                required
+                autoComplete="country"
+                className="field"
+              >
+                <option value="" disabled>
+                  Choose a country
+                </option>
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 

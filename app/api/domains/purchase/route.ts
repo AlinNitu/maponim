@@ -21,10 +21,35 @@ import { getAvailability, getPriceCents, VercelApiError } from "@/lib/vercel";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
+// E.164 phone format: + then 7-15 digits.
+const E164 = /^\+[1-9]\d{6,14}$/;
+
+const ContactSchema = z.object({
+  firstName: z.string().min(1).max(60),
+  lastName: z.string().min(1).max(60),
+  email: z.string().email().max(120),
+  phone: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, ""))
+    .refine((v) => E164.test(v), {
+      message: "Phone must be in E.164 format (e.g. +15551234567)",
+    }),
+  address1: z.string().min(1).max(120),
+  address2: z.string().max(120).optional().default(""),
+  city: z.string().min(1).max(60),
+  state: z.string().min(1).max(60),
+  zip: z.string().min(1).max(20),
+  country: z
+    .string()
+    .length(2)
+    .regex(/^[A-Z]{2}$/, "Country must be a 2-letter ISO code"),
+});
+
 const BodySchema = z.object({
   site_id: z.string().uuid(),
   host: z.string().min(3).max(253),
   expected_price_cents: z.number().int().positive(),
+  contact: ContactSchema,
 });
 
 export async function POST(request: Request) {
@@ -170,6 +195,23 @@ export async function POST(request: Request) {
   const origin =
     process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;
 
+  // Split contact into individual metadata keys. Stripe caps each value at
+  // 500 chars and limits 50 keys per metadata object — both comfortable for
+  // a 10-field WHOIS contact.
+  const c = parsed.data.contact;
+  const contactMetadata = {
+    contact_firstName: c.firstName,
+    contact_lastName: c.lastName,
+    contact_email: c.email,
+    contact_phone: c.phone,
+    contact_address1: c.address1,
+    contact_address2: c.address2 ?? "",
+    contact_city: c.city,
+    contact_state: c.state,
+    contact_zip: c.zip,
+    contact_country: c.country,
+  };
+
   const session = await stripe().checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
@@ -205,6 +247,9 @@ export async function POST(request: Request) {
       user_id: user.id,
       site_id: site.id,
       host,
+      wholesale_cents: String(wholesaleCents),
+      retail_cents: String(retailCents),
+      ...contactMetadata,
     },
   });
 
