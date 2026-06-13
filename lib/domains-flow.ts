@@ -17,6 +17,7 @@ import { stripe } from "@/lib/stripe";
 import {
   addDomainToProject,
   getOrderStatus,
+  setupVercelRoutingDns,
   VercelApiError,
 } from "@/lib/vercel";
 
@@ -59,15 +60,31 @@ export async function advanceProvisioningOrder(
   }
 
   if (order.status === "completed") {
-    // Domain registered. Attach to our project so it serves traffic.
+    // Domain registered. Two more things have to happen before we mark
+    // active: (1) attach the domain to our Vercel project so it serves
+    // traffic, (2) create the Vercel-routing DNS records (apex A +
+    // www CNAME) so the domain actually resolves. Both are idempotent
+    // wrappers — already-attached / already-existing records succeed.
+    // Either step failing leaves the row in provisioning so the next
+    // GET /api/domains poll retries.
     try {
       await addDomainToProject(row.host);
     } catch (err) {
-      // Attachment failed but the domain IS registered (and customer owns it).
-      // Keep row provisioning so the next poll retries the attach — don't
-      // refund, because the customer legitimately owns a domain.
+      if (!isAlreadyAttachedError(err)) {
+        console.error(
+          `[domains-flow] addDomainToProject failed for ${row.host}:`,
+          err instanceof Error ? err.message : err,
+        );
+        return { status: "provisioning", changed: false };
+      }
+      // Already attached from a previous attempt — fine, continue.
+    }
+
+    try {
+      await setupVercelRoutingDns(row.host);
+    } catch (err) {
       console.error(
-        `[domains-flow] addDomainToProject failed for ${row.host}:`,
+        `[domains-flow] setupVercelRoutingDns failed for ${row.host}:`,
         err instanceof Error ? err.message : err,
       );
       return { status: "provisioning", changed: false };
@@ -160,4 +177,23 @@ export function describeBuyError(err: unknown): string {
     return `Vercel rejected the purchase: ${err.message}`;
   }
   return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * True if the Vercel error means the domain is already attached to a
+ * project — we treat that as success so the provisioning advance is
+ * idempotent across retries.
+ */
+function isAlreadyAttachedError(err: unknown): boolean {
+  if (!(err instanceof VercelApiError)) return false;
+  if (err.status === 409) return true;
+  const code = err.code;
+  if (
+    code === "domain_already_in_use" ||
+    code === "conflict" ||
+    code === "already_exists"
+  ) {
+    return true;
+  }
+  return false;
 }

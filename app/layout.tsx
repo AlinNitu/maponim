@@ -17,10 +17,38 @@ const inter = Inter({
   display: "swap",
 });
 
+// Base URL used for resolving relative image paths in OpenGraph / Twitter
+// metadata. `metadataBase` is required for the social platforms to fetch
+// the auto-generated OG image; otherwise Next.js logs a warning and shares
+// fall back to a broken preview.
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://maponim.com";
+
+const SOCIAL_TITLE =
+  "Maponim · Turn your Google reviews into a website your customers love";
+const SOCIAL_DESCRIPTION =
+  "Beautiful, mobile, ready in minutes — no design or code. Paste your Google Maps link and we'll do the rest.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_URL),
   title: "Maponim · Turn reviews into a website your customers love",
   description:
     "Generate a high-converting one-page website for your business from your Google reviews.",
+  openGraph: {
+    type: "website",
+    siteName: "Maponim",
+    title: SOCIAL_TITLE,
+    description: SOCIAL_DESCRIPTION,
+    url: APP_URL,
+    locale: "en_US",
+    // The image itself comes from app/opengraph-image.tsx, which Next.js
+    // auto-discovers and injects into og:image at the right resolution.
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SOCIAL_TITLE,
+    description: SOCIAL_DESCRIPTION,
+    // twitter:image is similarly populated from app/opengraph-image.tsx.
+  },
 };
 
 export default function RootLayout({

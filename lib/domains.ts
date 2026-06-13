@@ -24,8 +24,11 @@ export const SUPPORTED_TLDS = [
 export type SupportedTld = (typeof SUPPORTED_TLDS)[number];
 
 // Flat markup applied to every wholesale price Vercel quotes (in USD cents,
-// stored everywhere as cents to avoid float drift).
-export const MARKUP_CENTS = 300;
+// stored everywhere as cents to avoid float drift). Set to $6 so we absorb
+// Vercel's hidden first-year fees (ICANN ~$0.18 + ~$2.20 first-year setup
+// surcharge that their pricing API doesn't expose) and still earn ~$3 net
+// on year one, then ~$6 on every renewal.
+export const MARKUP_CENTS = 600;
 
 export interface DomainPriceQuote {
   host: string;            // e.g. "myrestaurant.com"

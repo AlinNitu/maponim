@@ -274,3 +274,85 @@ export async function getProjectDomainConfig(
     `/v6/domains/${encodeURIComponent(host)}/config`,
   );
 }
+
+// ---------- DNS records ----------
+
+export interface DnsRecordInput {
+  /** Subdomain — empty string or "@" for apex, e.g. "www". */
+  name: string;
+  type: "A" | "AAAA" | "CNAME" | "MX" | "TXT" | "SRV" | "CAA" | "NS";
+  value: string;
+  /** Seconds. Vercel default is 60. */
+  ttl?: number;
+}
+
+/**
+ * Add a DNS record on a Vercel-managed domain. Returns silently if Vercel
+ * reports the record already exists (idempotent — safe to retry).
+ *
+ * Apex records use name="" or name="@". Vercel accepts either; we send "@"
+ * explicitly to match what their UI displays.
+ */
+export async function addDnsRecord(
+  domain: string,
+  record: DnsRecordInput,
+): Promise<void> {
+  try {
+    await vercelFetch(`/v2/domains/${encodeURIComponent(domain)}/records`, {
+      method: "POST",
+      body: JSON.stringify({
+        name: record.name || "@",
+        type: record.type,
+        value: record.value,
+        ttl: record.ttl ?? 60,
+      }),
+    });
+  } catch (err) {
+    // Vercel returns 409 (conflict) when a matching record already exists.
+    // Some accounts return 400 with an "already exists" error code instead.
+    // Treat both as success — DNS is in the desired state.
+    if (err instanceof VercelApiError) {
+      const code = err.code;
+      const msg =
+        err.payload &&
+        typeof err.payload === "object" &&
+        "error" in err.payload &&
+        typeof (err.payload as { error: { message?: string } }).error
+          ?.message === "string"
+          ? (err.payload as { error: { message: string } }).error.message
+          : "";
+      if (
+        err.status === 409 ||
+        code === "conflict" ||
+        code === "record_already_exists" ||
+        /already exists/i.test(msg)
+      ) {
+        return;
+      }
+    }
+    throw err;
+  }
+}
+
+/**
+ * Configure the default Vercel routing for a freshly attached domain:
+ * apex A record → 76.76.21.21, and a `www` CNAME → cname.vercel-dns.com.
+ * Either call independently no-ops if the record already exists, so this
+ * is safe to retry from any caller that's not sure of current state.
+ */
+export async function setupVercelRoutingDns(domain: string): Promise<void> {
+  // Apex A record — points the bare domain to Vercel's anycast IP.
+  await addDnsRecord(domain, {
+    name: "@",
+    type: "A",
+    value: "76.76.21.21",
+    ttl: 60,
+  });
+  // www CNAME — covers visitors who type www.example.com.
+  await addDnsRecord(domain, {
+    name: "www",
+    type: "CNAME",
+    value: "cname.vercel-dns.com",
+    ttl: 60,
+  });
+}
