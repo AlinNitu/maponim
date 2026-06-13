@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { CookieBanner } from "@/components/legal/CookieBanner";
 
@@ -74,6 +76,12 @@ export default function RootLayout({
       <body>
         {children}
         <CookieBanner />
+        {/* Vercel Web Analytics + Speed Insights. Both are cookieless and
+            collect only aggregate, anonymous data (page views, referrers,
+            countries; Core Web Vitals). Disclosed in the Privacy Policy
+            and Cookies Policy as sub-processors. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

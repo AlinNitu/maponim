@@ -94,6 +94,7 @@ We do not knowingly collect personal data from children under the age of eightee
 - Anthropic: when generating site content, we send the business profile data, the public Google review excerpts, and your generation preferences (such as language and theme) to Anthropic's Claude AI model for processing. Anthropic acts as a sub-processor and processes this data under Anthropic's terms.
 - Supabase: Supabase provides our database, authentication infrastructure, and object storage for site photos. Personal data stored about your account, sites, and reviews resides on Supabase-managed infrastructure.
 - Upstash: Upstash provides the Redis-based rate-limiting layer that protects expensive endpoints from abuse. The data shared with Upstash is limited to per-user usage counters keyed by your user identifier; no business content is sent.
+- Vercel Web Analytics and Speed Insights: in addition to hosting our infrastructure, Vercel provides cookieless, privacy-friendly first-party analytics that we use to measure aggregate site traffic (page views, top pages, referrers, country-level breakdowns) and Core Web Vitals (loading speed, interactivity, layout stability). These services do not set cookies, do not track individual users, and do not collect personal data. They are used solely to help us understand and improve the Service.
 - Professional advisors and law enforcement: where required by law, court order, valid legal process, or to protect our rights, property, or the safety of any person, we may disclose personal data to our legal advisors, accountants, regulators, or law enforcement authorities.
 - Acquirers: in the event of a merger, acquisition, financing, reorganization, sale of assets, bankruptcy, or similar transaction, personal data may be transferred as part of the transaction, subject to the recipient honoring the commitments made in this Policy or providing equivalent protections.
 
@@ -122,6 +123,7 @@ If you have questions about international data transfers or would like a copy of
 - To send service-related emails and in-product notifications, including subscription confirmations, payment receipts, billing failures, site build completion, plan-limit notifications, security alerts, and updates to this Policy or our Terms.
 - To respond to your support requests, feature suggestions, bug reports, and other communications sent to contact@maponim.com.
 - To operate, maintain, secure, monitor, and improve the Services and the underlying infrastructure, including diagnosing technical issues, preventing abuse, detecting fraud, and enforcing our Terms and Conditions.
+- To measure aggregate, anonymous usage of the Services (such as page views, top pages, referrers, and Core Web Vitals) through cookieless first-party analytics provided by Vercel, so we can understand how Maponim is used and where to invest in improvements.
 - To comply with our legal obligations, respond to lawful requests from authorities, defend legal claims, and exercise or defend our legal rights.
 
 ### B. Business-Specific Use

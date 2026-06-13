@@ -68,6 +68,10 @@ We do not set any third-party cookies on the Maponim domain itself.`,
 - Cross-site tracking or fingerprinting technologies.
 - Social media embed cookies.
 
+### Cookieless analytics we do use
+
+We use Vercel Web Analytics and Vercel Speed Insights to measure aggregate, anonymous usage of Maponim (page views, top pages, referrers, country-level breakdowns, and Core Web Vitals such as page-load speed). These services are **cookieless by design** — they do not set any cookies on your device, do not track individual users, and do not collect personal data. They are described in more detail in our Privacy Policy.
+
 If we add any non-essential cookie or tracking technology in the future, we will update this Policy and show a clearly visible consent banner before any such cookie is set on your device, in line with applicable law (including the EU ePrivacy Directive and GDPR consent rules).`,
     },
     {
