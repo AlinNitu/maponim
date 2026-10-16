@@ -16,7 +16,12 @@ import { PageShell } from "@/components/ui/PageShell";
 import { PillBadge } from "@/components/ui/PillBadge";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { requireUser } from "@/lib/auth";
-import { getCurrentUserTier, getTierConfig, isPaidTier } from "@/lib/billing";
+import {
+  getCurrentUserTier,
+  getTierConfig,
+  isPaidTier,
+  PAID_PLANS_DISCONTINUED,
+} from "@/lib/billing";
 import { reconcileByUserId } from "@/lib/billing-sync";
 import { ManageSubscriptionButton } from "./ManageSubscriptionButton";
 import { RefreshSubscriptionButton } from "./RefreshSubscriptionButton";
@@ -106,12 +111,19 @@ export default async function DashboardPage({
                 <div className="flex items-center gap-2">
                   {isPaidTier(tier) ? (
                     <ManageSubscriptionButton />
-                  ) : (
+                  ) : PAID_PLANS_DISCONTINUED ? null : (
                     <Link href="/pricing" className="btn btn-outline">
                       Upgrade
                     </Link>
                   )}
-                  {atCap ? (
+                  {atCap && PAID_PLANS_DISCONTINUED ? (
+                    <span
+                      className="btn btn-outline opacity-60 cursor-not-allowed"
+                      title="Delete an existing site to create a new one. Paid plans are no longer available."
+                    >
+                      Site limit reached
+                    </span>
+                  ) : atCap ? (
                     <Link href="/pricing" className="btn btn-gradient">
                       Upgrade to add more
                     </Link>

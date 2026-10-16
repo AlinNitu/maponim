@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { PageShell } from "@/components/ui/PageShell";
 import { PillBadge } from "@/components/ui/PillBadge";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUserTier } from "@/lib/billing";
+import { getCurrentUserTier, PAID_PLANS_DISCONTINUED } from "@/lib/billing";
 import { PricingCards } from "./PricingCards";
 
 export default async function PricingPage() {
@@ -35,8 +35,9 @@ export default async function PricingPage() {
               Simple, honest pricing
             </h1>
             <p className="text-lg text-[oklch(0.45_0.02_265)]">
-              Start free. Upgrade when you're ready to share your site without
-              limits.
+              {PAID_PLANS_DISCONTINUED
+                ? "The Free plan is all you need — and the only plan still available."
+                : "Start free. Upgrade when you're ready to share your site without limits."}
             </p>
           </div>
           <PricingCards signedIn={signedIn} currentTier={tier} />

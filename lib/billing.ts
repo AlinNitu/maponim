@@ -3,6 +3,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export type Tier = "free" | "pro" | "agency";
 
+// Maponim is being wound down. Paid plans (Pro/Agency) and custom-domain
+// purchases are discontinued; only the Free plan remains functional. This
+// flag is the single switch read by the pricing page, the dashboard, the
+// domain flow and the Stripe/domain API routes. Flip to `false` to restore
+// the paid flows (nothing has been deleted, only gated).
+export const PAID_PLANS_DISCONTINUED = true;
+
+/** User-facing disclaimer shown wherever a paid plan or domain used to be offered. */
+export const DISCONTINUED_NOTICE =
+  "Maponim is being discontinued. Paid plans and custom domains are no longer available — only the Free plan can be used.";
+
+/** Short HTTP body for API routes that used to start a paid flow. */
+export const DISCONTINUED_API_MESSAGE =
+  "Maponim is being discontinued. Paid plans and domain purchases are no longer available.";
+
 // Per-tier configuration is the single source of truth for what each plan
 // includes. Read from this everywhere instead of branching on `tier === "pro"`
 // so adding a new tier (or tuning the numbers) is a one-file change.

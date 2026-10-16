@@ -2,7 +2,12 @@ import Link from "next/link";
 import { Globe, Lock, Loader2, ArrowRight } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { PillBadge } from "@/components/ui/PillBadge";
-import { getTierConfig, type Tier } from "@/lib/billing";
+import {
+  getTierConfig,
+  PAID_PLANS_DISCONTINUED,
+  DISCONTINUED_NOTICE,
+  type Tier,
+} from "@/lib/billing";
 
 export interface DomainSummaryDomain {
   host: string;
@@ -21,6 +26,27 @@ export function DomainSummary({
   /** Set when user just came back from Stripe and webhook may not have fired. */
   provisioning?: string;
 }) {
+  // Domain purchases are discontinued: unless a domain already exists (or is
+  // mid-provisioning), show a plain notice with no upgrade path.
+  if (PAID_PLANS_DISCONTINUED && !domain && !provisioning) {
+    return (
+      <div className="card">
+        <div className="flex items-start gap-3">
+          <IconBadge icon={<Lock size={16} />} tint="ink" size="sm" />
+          <div>
+            <h3 className="text-sm font-medium">Custom domain</h3>
+            <p className="text-xs text-[oklch(0.50_0.02_265)] mt-0.5">
+              No longer available
+            </p>
+            <p className="text-xs text-[oklch(0.50_0.02_265)] mt-2">
+              {DISCONTINUED_NOTICE}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // No domain entitlement on this tier: locked
   if (getTierConfig(tier).domains === 0) {
     return (

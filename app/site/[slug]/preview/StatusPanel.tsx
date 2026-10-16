@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
 import type { SiteContent } from "@/lib/ai/schemas";
+import { PAID_PLANS_DISCONTINUED } from "@/lib/billing";
 
 export function StatusPanel({
   siteId,
@@ -62,7 +63,11 @@ export function StatusPanel({
     { label: "Site content", done: hasContent, href: `/site/${slug}/edit` },
     { label: "Reviews", done: hasReviews },
     { label: "Photos", done: hasPhotos },
-    { label: "Domain", done: hasDomain, href: `/site/${slug}/domain` },
+    // Custom domains can no longer be purchased; only list the item if one
+    // already exists so the checklist doesn't point at a dead end.
+    ...(hasDomain || !PAID_PLANS_DISCONTINUED
+      ? [{ label: "Domain", done: hasDomain, href: `/site/${slug}/domain` }]
+      : []),
   ];
 
   return (

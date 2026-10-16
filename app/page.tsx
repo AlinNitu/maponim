@@ -209,11 +209,11 @@ const FAQS = [
   },
   {
     q: "What's the difference between Free, Pro, and Agency?",
-    a: "Free gets you one site with a Maponim watermark. Pro removes the watermark, supports up to 10 sites, and lets you connect one custom domain. Agency is for freelancers and resellers shipping many sites — up to 50 sites and 5 custom domains.",
+    a: "Free gets you one site with a Maponim watermark. Pro and Agency used to remove the watermark and add more sites and custom domains, but Maponim is being discontinued and those plans can no longer be activated. Only the Free plan is available.",
   },
   {
     q: "Can I use my own .com domain?",
-    a: "Yes, on Pro and Agency. We register the domain through our partner and set up DNS and HTTPS for you automatically. Pricing starts around $15 per year plus a small handling fee.",
+    a: "Not anymore. Custom domain registration was part of the paid plans, which have been discontinued. Your site is published at a free maponim.com address instead.",
   },
   {
     q: "What languages do you support?",
@@ -221,11 +221,7 @@ const FAQS = [
   },
   {
     q: "Can I sell the sites I create?",
-    a: "Yes. Many of our users build sites for local businesses as a side hustle. The Agency plan is built for this: 50 sites and 5 custom domains at one price.",
-  },
-  {
-    q: "Are domain purchases refundable?",
-    a: "No. Domains are registered with the registrar on your behalf and the cost is non-recoverable. Your Maponim subscription you can cancel anytime, and you'll keep access until the end of your billing period.",
+    a: "You can, but keep in mind the Free plan is limited to one site and the Agency plan is no longer available, since Maponim is being discontinued.",
   },
 ];
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, AlertCircle, ArrowLeft, Sparkles, Clock } from "lucide-react";
 import { IconBadge } from "@/components/ui/IconBadge";
+import { PAID_PLANS_DISCONTINUED } from "@/lib/billing";
 
 const MESSAGES = [
   "Reading customer reviews…",
@@ -103,7 +104,7 @@ export function Building({
               <ArrowLeft size={16} />
               Back to dashboard
             </button>
-            {rateLimited && (
+            {rateLimited && !PAID_PLANS_DISCONTINUED && (
               <button
                 onClick={() => router.push("/pricing")}
                 className="btn btn-gradient"

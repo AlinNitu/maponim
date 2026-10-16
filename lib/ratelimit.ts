@@ -8,7 +8,7 @@
 
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import { getTierConfig, type Tier } from "./billing";
+import { getTierConfig, PAID_PLANS_DISCONTINUED, type Tier } from "./billing";
 
 let _redis: Redis | null = null;
 function redis(): Redis {
@@ -221,6 +221,7 @@ export function rateLimitMessage(
   const window =
     result.blockedBy === "day" ? "daily" : "hourly";
   const base = `You've reached your ${window} ${actionLabel} limit (${result.limit} on ${getTierConfig(tier).label}). Try again in ${wait}.`;
+  if (PAID_PLANS_DISCONTINUED) return base;
   if (tier === "free") {
     return `${base} Upgrade to Pro for higher limits.`;
   }

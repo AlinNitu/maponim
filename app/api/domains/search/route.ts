@@ -7,7 +7,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { getCurrentUserTier } from "@/lib/billing";
+import {
+  getCurrentUserTier,
+  PAID_PLANS_DISCONTINUED,
+  DISCONTINUED_API_MESSAGE,
+} from "@/lib/billing";
 import { checkDomainSearchLimit, rateLimitMessage } from "@/lib/ratelimit";
 import {
   SUPPORTED_TLDS,
@@ -30,6 +34,9 @@ const BodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (PAID_PLANS_DISCONTINUED) {
+    return new NextResponse(DISCONTINUED_API_MESSAGE, { status: 410 });
+  }
   const { supabase, user } = await requireUser();
 
   // Rate limit before fanning out to Vercel (each search = ~13 availability +

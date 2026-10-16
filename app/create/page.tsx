@@ -4,7 +4,11 @@ import { BusinessForm } from "./BusinessForm";
 import { PillBadge } from "@/components/ui/PillBadge";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { requireUser } from "@/lib/auth";
-import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
+import {
+  getCurrentUserTier,
+  getTierConfig,
+  PAID_PLANS_DISCONTINUED,
+} from "@/lib/billing";
 
 export default async function CreateBusinessPage() {
   const { supabase, user } = await requireUser();
@@ -17,8 +21,13 @@ export default async function CreateBusinessPage() {
     .eq("user_id", user.id);
 
   if ((count ?? 0) >= cfg.sites) {
-    const upgradePath =
-      tier === "free" ? "Pro" : tier === "pro" ? "Agency" : null;
+    const upgradePath = PAID_PLANS_DISCONTINUED
+      ? null
+      : tier === "free"
+        ? "Pro"
+        : tier === "pro"
+          ? "Agency"
+          : null;
     return (
       <div className="max-w-2xl mx-auto">
         <div className="card">
@@ -29,7 +38,11 @@ export default async function CreateBusinessPage() {
           <p className="text-[oklch(0.45_0.02_265)] mb-6">
             Your {cfg.label} plan includes {cfg.sites} site
             {cfg.sites === 1 ? "" : "s"} and you're already using all of them.
-            {upgradePath ? ` Upgrade to ${upgradePath} for more.` : ""}
+            {upgradePath
+              ? ` Upgrade to ${upgradePath} for more.`
+              : PAID_PLANS_DISCONTINUED
+                ? " Paid plans are no longer available, so delete an existing site from your dashboard to create a new one."
+                : ""}
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href="/dashboard" className="btn btn-outline">

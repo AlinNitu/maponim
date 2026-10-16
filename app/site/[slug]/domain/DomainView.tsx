@@ -17,7 +17,12 @@ import { PillBadge } from "@/components/ui/PillBadge";
 import { Container } from "@/components/ui/Container";
 import { PageShell } from "@/components/ui/PageShell";
 import type { DomainPriceQuote } from "@/lib/domains";
-import { getTierConfig, type Tier } from "@/lib/billing";
+import {
+  getTierConfig,
+  PAID_PLANS_DISCONTINUED,
+  DISCONTINUED_NOTICE,
+  type Tier,
+} from "@/lib/billing";
 import { SearchStep } from "./SearchStep";
 import { ContactStep, type ContactInfo } from "./ContactStep";
 
@@ -71,10 +76,11 @@ export function DomainView(props: DomainViewProps) {
                 Connect a domain to {brandName}
               </h1>
               <p className="mt-2 text-[oklch(0.45_0.02_265)]">
-                Pick a custom domain and we'll set up DNS and HTTPS for you.
-                Renews automatically every year — cancel anytime.
+                {PAID_PLANS_DISCONTINUED
+                  ? "Custom domain registration has been discontinued."
+                  : "Pick a custom domain and we'll set up DNS and HTTPS for you. Renews automatically every year — cancel anytime."}
               </p>
-              {cfg.domains > 0 && (
+              {!PAID_PLANS_DISCONTINUED && cfg.domains > 0 && (
                 <p className="mt-2 text-sm text-[oklch(0.50_0.02_265)]">
                   Using <strong>{accountDomainsUsed} of {cfg.domains}</strong>{" "}
                   custom domain{cfg.domains === 1 ? "" : "s"} on your{" "}
@@ -83,12 +89,14 @@ export function DomainView(props: DomainViewProps) {
               )}
             </div>
 
-            {cfg.domains === 0 ? (
-              <LockedView />
-            ) : domain && domain.status === "active" ? (
+            {domain && domain.status === "active" ? (
               <ManagementView domain={domain} />
             ) : purchasedHost && (!domain || domain.status === "provisioning") ? (
               <ProvisioningView host={purchasedHost} />
+            ) : PAID_PLANS_DISCONTINUED ? (
+              <DiscontinuedView slug={slug} />
+            ) : cfg.domains === 0 ? (
+              <LockedView />
             ) : domain && domain.status === "error" ? (
               <ErrorView domain={domain} onRetry={() => setPhase({ kind: "search" })} />
             ) : atCap ? (
@@ -173,6 +181,29 @@ function AtCapView({
           Upgrade to {upgradeCfg.label}
         </Link>
       )}
+    </div>
+  );
+}
+
+// ---------- Discontinued (project wind-down: nobody can buy domains) ----------
+
+function DiscontinuedView({ slug }: { slug: string }) {
+  return (
+    <div className="card">
+      <div className="flex items-start gap-3 mb-4">
+        <IconBadge icon={<Lock size={18} />} tint="ink" size="md" />
+        <div>
+          <h2 className="text-lg font-medium">Custom domains are no longer available</h2>
+          <p className="text-sm text-[oklch(0.50_0.02_265)] mt-1">
+            {DISCONTINUED_NOTICE} Your site stays reachable at its free
+            maponim.com address.
+          </p>
+        </div>
+      </div>
+      <Link href={`/site/${slug}/preview`} className="btn btn-outline">
+        <ArrowLeft size={16} />
+        Back to preview
+      </Link>
     </div>
   );
 }

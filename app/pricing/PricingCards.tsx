@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, X, Loader2 } from "lucide-react";
+import { Check, X, Loader2, AlertTriangle } from "lucide-react";
 import { PillBadge } from "@/components/ui/PillBadge";
-import type { Tier } from "@/lib/billing";
+import {
+  PAID_PLANS_DISCONTINUED,
+  DISCONTINUED_NOTICE,
+  type Tier,
+} from "@/lib/billing";
 
 type Plan = "monthly" | "yearly";
 type PaidTier = "pro" | "agency";
@@ -191,11 +195,25 @@ export function PricingCards({
     }
   }
 
-  // Any paid tier in launch-discount mode → show the banner.
-  const showLaunchBanner = TIERS.some(isDiscounted);
+  // Any paid tier in launch-discount mode → show the banner (never while
+  // paid plans are discontinued — we don't advertise what can't be bought).
+  const showLaunchBanner = !PAID_PLANS_DISCONTINUED && TIERS.some(isDiscounted);
 
   return (
     <div className="max-w-5xl mx-auto">
+      {PAID_PLANS_DISCONTINUED && (
+        <div
+          role="status"
+          className="mb-8 flex items-start gap-3 rounded-2xl border border-[oklch(0.80_0.10_60)] bg-[oklch(0.97_0.03_80)] px-5 py-4 text-sm text-[oklch(0.35_0.08_60)]"
+        >
+          <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+          <p>
+            <strong className="font-medium">Project discontinued.</strong>{" "}
+            {DISCONTINUED_NOTICE} The Pro and Agency plans are shown below for
+            reference only and can no longer be activated.
+          </p>
+        </div>
+      )}
       {showLaunchBanner && (
         <div className="flex justify-center mb-6">
           <div
@@ -502,19 +520,29 @@ function PaidCard({
         />
       )}
       <div className="relative flex flex-col flex-1">
-        {discounted && (
+        {PAID_PLANS_DISCONTINUED ? (
           <div className="absolute -top-7 left-0">
-            <PillBadge tone="rose" uppercase>
-              50% off
+            <PillBadge tone="ink" uppercase>
+              No longer available
             </PillBadge>
           </div>
-        )}
-        {def.recommended && (
-          <div className="absolute -top-7 right-0">
-            <PillBadge tone="violet" uppercase>
-              Recommended
-            </PillBadge>
-          </div>
+        ) : (
+          <>
+            {discounted && (
+              <div className="absolute -top-7 left-0">
+                <PillBadge tone="rose" uppercase>
+                  50% off
+                </PillBadge>
+              </div>
+            )}
+            {def.recommended && (
+              <div className="absolute -top-7 right-0">
+                <PillBadge tone="violet" uppercase>
+                  Recommended
+                </PillBadge>
+              </div>
+            )}
+          </>
         )}
         <h2 className="text-2xl font-serif">{def.name}</h2>
         <p className="text-sm text-[oklch(0.50_0.02_265)] mb-4">{def.pitch}</p>
@@ -538,7 +566,20 @@ function PaidCard({
             </li>
           ))}
         </ul>
-        {isCurrent ? (
+        {PAID_PLANS_DISCONTINUED ? (
+          <>
+            <button
+              disabled
+              aria-disabled="true"
+              className="btn btn-outline w-full opacity-60 cursor-not-allowed"
+            >
+              Not available
+            </button>
+            <p className="mt-3 text-xs text-[oklch(0.45_0.02_265)]">
+              {DISCONTINUED_NOTICE}
+            </p>
+          </>
+        ) : isCurrent ? (
           <button
             onClick={onManage}
             disabled={disabled}

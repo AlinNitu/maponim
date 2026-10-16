@@ -16,6 +16,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { stripe, PRICES } from "@/lib/stripe";
+import {
+  PAID_PLANS_DISCONTINUED,
+  DISCONTINUED_API_MESSAGE,
+} from "@/lib/billing";
 
 export const runtime = "nodejs";
 
@@ -39,6 +43,9 @@ function priceFor(tier: "pro" | "agency", plan: "monthly" | "yearly"): string {
 }
 
 export async function POST(request: Request) {
+  if (PAID_PLANS_DISCONTINUED) {
+    return new NextResponse(DISCONTINUED_API_MESSAGE, { status: 410 });
+  }
   const { supabase, user } = await requireUser();
   const parsed = BodySchema.safeParse(await request.json());
   if (!parsed.success) {

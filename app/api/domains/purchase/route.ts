@@ -9,7 +9,12 @@ import { requireUser } from "@/lib/auth";
 import { serverError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
-import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
+import {
+  getCurrentUserTier,
+  getTierConfig,
+  PAID_PLANS_DISCONTINUED,
+  DISCONTINUED_API_MESSAGE,
+} from "@/lib/billing";
 import {
   isValidKeyword,
   normalizeKeyword,
@@ -53,6 +58,9 @@ const BodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (PAID_PLANS_DISCONTINUED) {
+    return new NextResponse(DISCONTINUED_API_MESSAGE, { status: 410 });
+  }
   const { supabase, user } = await requireUser();
 
   const parsed = BodySchema.safeParse(await request.json());

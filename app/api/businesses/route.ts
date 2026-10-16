@@ -4,7 +4,11 @@ import { requireUser } from "@/lib/auth";
 import { serverError } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
-import { getCurrentUserTier, getTierConfig } from "@/lib/billing";
+import {
+  getCurrentUserTier,
+  getTierConfig,
+  PAID_PLANS_DISCONTINUED,
+} from "@/lib/billing";
 import { ARCHETYPE_IDS } from "@/lib/business/taxonomy";
 
 export const runtime = "nodejs";
@@ -87,8 +91,13 @@ export async function POST(request: Request) {
     return serverError("businesses:quota-check", countError, "Could not check site quota.");
   }
   if ((currentCount ?? 0) >= cfg.sites) {
-    const upgradePath =
-      tier === "free" ? "Pro" : tier === "pro" ? "Agency" : null;
+    const upgradePath = PAID_PLANS_DISCONTINUED
+      ? null
+      : tier === "free"
+        ? "Pro"
+        : tier === "pro"
+          ? "Agency"
+          : null;
     const upgradeHint = upgradePath
       ? ` Upgrade to ${upgradePath} for more.`
       : "";
